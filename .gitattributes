@@ -1,0 +1,2 @@
+# Los .bat siempre con finales de línea CRLF: cmd lee mal los que van solo con LF
+*.bat text eol=crlf
