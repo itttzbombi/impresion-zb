@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impresión Z-B</title>
+<!-- Letras e iconos dentro del programa: funciona igual sin internet -->
+<link rel="stylesheet" href="fuentes/fuentes.css">
+<link rel="stylesheet" href="iconos/bootstrap-icons.min.css">
+<style>
+/* Impresión Z-B: la ventana del programa. Es la del boceto aprobado (Gestion/bocetos-impresion-zb.html).
+   Por qué es así:
+   - Colores, letra y botones: los del boceto de incidencias (paneles nuevos de Shipping). Tinta, lienzo y hoja; el naranja
+     sólido, solo para lo principal. Poppins en títulos y Roboto en el texto.
+   - Claro de fábrica; oscuro (o «Como Windows») en Ajustes.
+   - Una impresora de fábrica. La casilla «Varias impresoras» deja añadir más, ponerles nombre y elegir qué imprime cada una.
+   - Modo Simple (lo justo) y Avanzado (opciones de cada documento, conexión con Shipping y mantenimiento).
+   - Instalador propio en vez del asistente de Windows de siempre: pasos a la izquierda y titulares grandes.
+   - Logo: una impresora en la perspectiva y con los naranjas de la caja de Shipping Z-B; por arriba sale una etiqueta. */
+:root {
+    --tinta: #161b2a; --tinta-2: #3f4759; --tinta-3: #5d6578;
+    --linea: #dde2ea; --suave: #eceff4; --lienzo: #f1f3f6; --hoja: #fff;
+    --naranja: #ef6603; --naranja-hover: #e15f03; --sobre-naranja: #1a0d00; --naranja-txt: #a84200; --naranja-f: #fff1e5;
+    --ok: #0b6e41; --ok-f: #e3f6ec; --mal: #a51d1d; --mal-f: #fdeaea; --aviso: #7a4f00; --aviso-f: #fff6dd;
+    --escritorio: #e2e6ed; --marco: rgba(22, 27, 42, .1); --borde-hover: #b9c1cd; --borde-ent: #a3abba;
+    --hover: rgba(22, 27, 42, .05); --sel: #fff; --sel-sombra: 0 1px 2px rgba(20, 24, 36, .1);
+    --sw-off: #a9b2c1; --sw-on: #161b2a; --sw-bola-on: #fff;
+    --sombra-v: 0 1px 2px rgba(20, 24, 36, .06), 0 28px 70px rgba(20, 24, 36, .2);
+    --barra-win: #eef0f4;
+    --barra: rgba(22, 27, 42, .2); --barra-hover: rgba(22, 27, 42, .38);
+    --sale: cubic-bezier(.23, 1, .32, 1);
+    --titulos: Poppins, Roboto, system-ui, sans-serif; --gordo: "Barlow Condensed", Poppins, sans-serif;
+    color-scheme: light;
+}
+[data-tema="oscuro"] {
+    --tinta: #e9ecf3; --tinta-2: #b8c0cf; --tinta-3: #8b94a7;
+    --linea: #2b3242; --suave: #232a39; --lienzo: #11151d; --hoja: #181d28;
+    --naranja: #ff7a1a; --naranja-hover: #f07116; --naranja-txt: #ffa361; --naranja-f: rgba(255, 122, 26, .12);
+    --ok: #52c98f; --ok-f: rgba(82, 201, 143, .12); --mal: #ff8a8a; --mal-f: rgba(255, 128, 128, .12); --aviso: #f1c45e; --aviso-f: rgba(241, 196, 94, .12);
+    --escritorio: #090b10; --marco: rgba(255, 255, 255, .08); --borde-hover: #3e4659; --borde-ent: #4a5368;
+    --hover: rgba(255, 255, 255, .05); --sel: #232a39; --sel-sombra: 0 1px 2px rgba(0, 0, 0, .35);
+    --sw-off: #3a4254; --sw-on: #e9ecf3; --sw-bola-on: #11151d;
+    --sombra-v: 0 1px 2px rgba(0, 0, 0, .4), 0 28px 80px rgba(0, 0, 0, .55);
+    --barra-win: #1c1f26;
+    --barra: rgba(255, 255, 255, .16); --barra-hover: rgba(255, 255, 255, .32);
+    color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--escritorio); color: var(--tinta);
+       font: 400 14px/1.5 Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: 3px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.logo-ic { display: inline-block; flex: none; }
+.logo-ic svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ── Piezas comunes ── */
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--lienzo); }
+.seg button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 13px; border-radius: 8px; color: var(--tinta-2); font: 400 13.5px/1 var(--titulos); white-space: nowrap; transition: color .15s, background-color .15s; }
+.seg button:hover { color: var(--tinta); }
+.seg button[aria-pressed="true"] { background: var(--sel); box-shadow: var(--sel-sombra); color: var(--tinta); font-weight: 500; }
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; height: 36px; padding: 0 14px; border-radius: 9px;
+       background: var(--hoja); box-shadow: inset 0 0 0 1px var(--linea); color: var(--tinta); font: 500 13.5px/1 var(--titulos); white-space: nowrap;
+       transition: box-shadow .15s, background-color .15s, color .15s, transform .15s var(--sale); }
+.btn:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--borde-hover); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn.prim { background: var(--naranja); box-shadow: none; color: var(--sobre-naranja); font-weight: 600; }
+.btn.prim:hover:not(:disabled) { background: var(--naranja-hover); box-shadow: none; }
+.btn.fantasma { background: none; box-shadow: none; color: var(--tinta-2); }
+.btn.fantasma:hover:not(:disabled) { background: var(--hover); box-shadow: none; color: var(--tinta); }
+.btn.peligro { color: var(--mal); }
+.btn.peligro:hover:not(:disabled) { background: var(--mal-f); color: var(--mal); }
+.btn:disabled { opacity: .45; }
+.btn .bi { font-size: 15px; }
+.btn.grande { height: 44px; padding: 0 20px; border-radius: 11px; font-size: 14.5px; }
+.icono { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px; color: var(--tinta-2); font-size: 15px; transition: background-color .15s, color .15s; }
+.icono:hover { background: var(--lienzo); color: var(--tinta); }
+.icono.peq { width: 28px; height: 28px; font-size: 13px; }
+.enlace { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px; border-radius: 8px; color: var(--tinta-2); font: 400 13.5px var(--titulos); transition: background-color .15s, color .15s; }
+.enlace:hover { background: var(--hover); color: var(--tinta); }
+.est { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 7px; font: 500 12.5px/1 var(--titulos); white-space: nowrap; }
+.est .bi { font-size: 12.5px; }
+.est.ok { background: var(--ok-f); color: var(--ok); } .est.mal { background: var(--mal-f); color: var(--mal); }
+.est.espera { background: var(--aviso-f); color: var(--aviso); } .est.gris { background: var(--suave); color: var(--tinta-2); }
+.rotulo { display: inline-flex; align-items: center; height: 22px; padding: 1px 8px 0; border-radius: 6px; background: #111; color: #fff; font: 700 11.5px/1 var(--titulos); letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; }
+[data-tema="oscuro"] .rotulo { background: #fff; color: #111; }
+.rueda { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira .7s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* Interruptor y casilla */
+.intr { display: inline-flex; align-items: center; padding: 4px; border-radius: 14px; }
+.sw { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--sw-off); transition: background-color .15s; }
+.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .18s var(--sale), background-color .15s; }
+.intr[aria-pressed="true"] .sw { background: var(--sw-on); }
+.intr[aria-pressed="true"] .sw::after { transform: translateX(16px); background: var(--sw-bola-on); }
+/* Inicio: dónde se elige qué se imprime solo (Shipping), una ficha que se pulsa entera */
+.auto-t { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 14px 16px 14px 14px; border: 1px solid var(--linea); border-radius: 14px;
+          transition: border-color .15s; }
+.auto-t:hover { border-color: var(--borde-hover); }
+.auto-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--lienzo); color: var(--tinta-2); font-size: 16px; transition: color .15s; }
+.auto-t b { display: block; font: 500 14px/1.35 var(--titulos); }
+.auto-t .d { display: block; color: var(--tinta-3); font-size: 12.5px; }
+.auto-t .ir { color: var(--tinta-3); font-size: 14px; }
+.intr:disabled { opacity: .4; }
+.tick { position: relative; display: flex; align-items: flex-start; gap: 12px; color: var(--tinta-2); font-size: 14px; cursor: pointer; }
+.tick input { position: absolute; opacity: 0; pointer-events: none; }
+.tick .caja { display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-top: 1px; border: 1.5px solid var(--borde-ent); border-radius: 6px; background: var(--hoja); transition: background-color .12s, border-color .12s; }
+.tick .caja::after { content: ""; width: 10px; height: 5px; margin-top: -2px; border-left: 2px solid var(--hoja); border-bottom: 2px solid var(--hoja); transform: rotate(-45deg) scale(.5); opacity: 0; transition: opacity .12s, transform .16s var(--sale); }
+.tick input:checked + .caja { border-color: var(--tinta); background: var(--tinta); }
+.tick input:checked + .caja::after { opacity: 1; transform: rotate(-45deg) scale(1); }
+.tick input:focus-visible + .caja { outline: 2px solid var(--naranja); outline-offset: 2px; }
+.tick b { color: var(--tinta); font-weight: 500; }
+.ent { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--borde-ent); border-radius: 9px; background: var(--hoja); color: var(--tinta); font: 400 14px Roboto, sans-serif; }
+.ent:focus { outline: 0; border-color: var(--tinta); box-shadow: 0 0 0 3px var(--hover); }
+/* Números (copias): «− 1 +» en vez de las flechitas de Windows */
+.num { display: flex; align-items: center; height: 40px; border: 1px solid var(--borde-ent); border-radius: 9px; background: var(--hoja); overflow: hidden; }
+.num.peq { height: 32px; border-color: var(--linea); border-radius: 8px; }
+.num input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--tinta); text-align: center; font: 500 14px Roboto, sans-serif; appearance: textfield; -moz-appearance: textfield; }
+.num.peq input { font-size: 13px; }
+.num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.num button { display: grid; place-items: center; flex: none; width: 28px; height: 100%; color: var(--tinta-2); font-size: 15px; transition: background-color .12s, color .12s; }
+.num button:hover:not(:disabled) { background: var(--hover); color: var(--tinta); }
+.num button:disabled { opacity: .35; }
+.num:focus-within { border-color: var(--tinta); }
+.ent.peq { height: 32px; padding: 0 8px; border-color: var(--linea); border-radius: 8px; font-size: 13px; }
+/* Desplegables: un botón con la estética del programa y su lista (el <select> de verdad queda escondido) */
+.desp-w { display: block; min-width: 0; }
+.desp-w > select { display: none; }
+.desp { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--borde-ent); border-radius: 9px; background: var(--hoja); color: var(--tinta);
+        font: 400 14px Roboto, sans-serif; user-select: none; transition: border-color .15s, box-shadow .15s; }
+.desp-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desp .bi { flex: none; color: var(--tinta-3); font-size: 12px; transition: transform .2s var(--sale); }
+.desp.peq { height: 32px; padding: 0 9px 0 10px; border-color: var(--linea); border-radius: 8px; font-size: 13px; }
+.desp.peq .bi { font-size: 11px; }
+.desp.corta { width: auto; min-width: 170px; }
+.desp.mini { width: auto; min-width: 210px; height: 36px; padding: 0 11px; border-color: var(--linea); font-size: 13.5px; }
+.desp:hover { border-color: var(--tinta-3); }
+.desp[aria-expanded="true"] { border-color: var(--tinta); box-shadow: 0 0 0 3px var(--hover); }
+.desp[aria-expanded="true"] .bi { transform: rotate(180deg); }
+.desp-lista { position: fixed; inset: auto; margin: 0; padding: 6px; max-height: 300px; overflow-y: auto; border: 1px solid var(--linea); border-radius: 12px; background: var(--hoja); color: var(--tinta);
+              box-shadow: 0 14px 36px rgba(20, 24, 36, .14);
+              opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top center;
+              transition: opacity .14s var(--sale), transform .14s var(--sale), overlay .14s allow-discrete, display .14s allow-discrete; }
+.desp-lista.arriba { transform-origin: bottom center; }
+.desp-lista:popover-open { opacity: 1; transform: none; }
+@starting-style { .desp-lista:popover-open { opacity: 0; transform: translateY(-4px) scale(.98); } }
+[data-tema="oscuro"] .desp-lista { box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
+.desp-op { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 7px 10px; border-radius: 8px; color: var(--tinta); font-size: 13.5px; white-space: nowrap; user-select: none; transition: background-color .1s; }
+.desp-op:hover, .desp-op:focus-visible { background: var(--lienzo); outline: 0; }
+.desp-op > span { display: grid; flex: 1; min-width: 0; }
+.desp-op small { color: var(--tinta-3); font-size: 12px; }
+.desp-op .bi { flex: none; margin-left: auto; color: var(--tinta); font-size: 14px; visibility: hidden; }
+.desp-op[aria-selected="true"] { font-weight: 500; }
+.desp-op[aria-selected="true"] .bi { visibility: visible; }
+
+/* ── La ventana del programa ── */
+/* La ventana es toda la página: sin el marco de Windows (los botones de arriba a la derecha son los nuestros) */
+.ventana { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 50px minmax(0, 1fr); width: 100vw; height: 100vh;
+           background: var(--lienzo); overflow: hidden; }
+.marca-lado { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; padding: 8px 0 0 20px; }
+.marca-lado .logo-ic { width: 32px; height: 32px; }
+/* El nombre, como en el instalador: el rótulo negro, tan pequeño, parecía una etiqueta y no el nombre del programa */
+.marca-txt b { display: block; font: 600 15px/1.2 var(--titulos); letter-spacing: -.01em; }
+.tb { grid-column: 2; grid-row: 1; display: flex; justify-content: flex-end; align-items: flex-start; }
+.cap { display: grid; place-items: center; width: 46px; height: 34px; color: var(--tinta-2); font-size: 13px; transition: background-color .1s, color .1s; }
+.cap:hover { background: var(--hover); color: var(--tinta); }
+.cap.cerrar:hover { background: #c42b1c; color: #fff; }
+.cap .bi-square { font-size: 10.5px; }
+.lado { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 2px; min-height: 0; padding: 10px 12px 12px; }
+.v { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 11px; border-radius: 9px;
+     color: var(--tinta-2); font: 400 13.5px/1.2 var(--titulos); transition: color .15s, background-color .15s; }
+.v .bi { font-size: 16px; }
+.v:hover { background: var(--hover); color: var(--tinta); }
+.v[aria-current="page"] { background: var(--sel); box-shadow: var(--sel-sombra); color: var(--tinta); font-weight: 500; }
+.v b { font: 500 12px/1 Roboto, sans-serif; color: var(--tinta-3); font-variant-numeric: tabular-nums; }
+.v .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--mal); }
+.lado-pie { display: grid; gap: 8px; margin-top: auto; }
+.estado-mini { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1px 11px; padding: 11px 13px; border: 1px solid var(--linea); border-radius: 12px; background: var(--hoja); }
+.estado-mini .luz { grid-row: 1 / 3; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-f); }
+.estado-mini.mal .luz { background: var(--mal); box-shadow: 0 0 0 4px var(--mal-f); }
+.estado-mini b { font: 500 13px/1.3 var(--titulos); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estado-mini span { color: var(--tinta-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nueva-ver { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1px 10px; width: 100%; padding: 10px 13px; border-radius: 12px; background: var(--naranja-f); }
+.nueva-ver .bi { grid-row: 1 / 3; color: var(--naranja-txt); font-size: 17px; }
+.nueva-ver b { font: 500 13px/1.3 var(--titulos); }
+.nueva-ver span { color: var(--naranja-txt); font-size: 12.5px; }
+.nueva-ver:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.principal { grid-column: 2; grid-row: 2; min-height: 0; margin: 0 8px 8px 0; border: 1px solid var(--linea); border-radius: 12px; background: var(--hoja); overflow-y: auto; }
+.sec { padding: 28px 34px 34px; }
+.cab { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+.cab h1 { font: 600 22px/1.25 var(--titulos); letter-spacing: -.01em; }
+.cab p { margin-top: 3px; color: var(--tinta-3); font-size: 13.5px; }
+.cab .acc { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.bloque { margin-top: 26px; }
+.bloque > h2 { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-bottom: 8px; font: 600 15px/1.3 var(--titulos); }
+.bloque > h2 small { color: var(--tinta-3); font: 400 13px Roboto, sans-serif; }
+.bloque > h2 .enlace { margin-left: auto; }
+.modo-txt { margin: -10px 0 4px; color: var(--tinta-3); font-size: 13.5px; }
+[data-modo="simple"] [data-solo="avanzado"], [data-modo="avanzado"] [data-solo="simple"], [data-multi="0"] [data-solo-multi] { display: none !important; }
+
+/* Inicio */
+/* Arriba, en dos: a la izquierda la impresora y su prueba; a la derecha, dónde se elige qué se imprime solo */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 24px; padding: 20px 20px 20px 24px; border-radius: 16px; background: var(--lienzo); }
+.hero-izq { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.hero .logo-ic { width: 68px; height: 68px; }
+.hero-der { display: grid; gap: 8px; }
+.hero-der h3 { margin: 0 0 2px 2px; color: var(--tinta-3); font: 500 12.5px var(--titulos); }
+.hero .auto-t { padding: 10px 14px 10px 10px; border-color: transparent; background: var(--hoja); }
+.hero .auto-t:hover { border-color: var(--borde-hover); }
+.hero .auto-ic { width: 34px; height: 34px; }
+.hero h2 { margin-top: 8px; font: 600 21px/1.25 var(--titulos); letter-spacing: -.01em; }
+.hero p { margin-top: 2px; color: var(--tinta-3); font-size: 13.5px; text-wrap: pretty; }
+.nw { white-space: nowrap; }
+.hero.mal { background: var(--mal-f); }
+.hero.mal p { color: var(--tinta-2); }
+.hero-acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* Listas de ajustes */
+.aj { padding: 0 18px; border: 1px solid var(--linea); border-radius: 14px; }
+.fila-aj { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 24px; padding: 14px 0; }
+.fila-aj + .fila-aj { border-top: 1px solid var(--suave); }
+.fila-aj b { display: block; font: 500 14px/1.35 Roboto, sans-serif; color: var(--tinta); }
+.fila-aj .d { display: block; margin-top: 2px; color: var(--tinta-3); font-size: 13px; line-height: 1.45; }
+.fila-aj .tick { grid-column: 1 / 3; }
+.fila-aj .tick .d { max-width: 560px; }
+.fila-aj.apagada > div { opacity: .5; }
+.fila-aj .mandos { display: flex; align-items: center; gap: 8px; }
+.webs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.web { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; background: var(--lienzo); color: var(--tinta-2); font-size: 13px; }
+.pista { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-top: 26px; padding: 14px 16px; border-radius: 14px; background: var(--lienzo); }
+.pista > .bi { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--hoja); color: var(--tinta-2); font-size: 18px; }
+.pista b { display: block; font: 500 14px/1.35 var(--titulos); }
+.pista span { color: var(--tinta-3); font-size: 13px; }
+
+/* Trabajos (Inicio e Historial) */
+.lista { border: 1px solid var(--linea); border-radius: 14px; overflow: hidden; }
+.tr { display: grid; grid-template-columns: 46px 34px minmax(0, 1fr) 150px 128px 34px; align-items: center; gap: 0 12px; min-height: 58px; padding: 8px 10px 8px 16px; }
+.tr + .tr, .dia + .tr { border-top: 1px solid var(--suave); }
+.tr:hover { background: var(--hover); }
+.tr time { color: var(--tinta-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.doc-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--lienzo); color: var(--tinta-2); font-size: 15px; }
+.doc { min-width: 0; }
+.doc b { display: block; font: 500 14px/1.35 var(--titulos); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc span { display: block; color: var(--tinta-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr .imp { color: var(--tinta-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr .est { justify-self: start; }
+.dia { padding: 12px 16px 6px; border-top: 1px solid var(--suave); background: var(--lienzo); color: var(--tinta-3); font: 500 12.5px var(--titulos); }
+.dia:first-child { border-top: 0; }
+.vacio { padding: 34px 16px; color: var(--tinta-3); text-align: center; }
+.buscar { display: flex; align-items: center; gap: 8px; width: 250px; height: 36px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 9px; background: var(--hoja); color: var(--tinta-3); transition: border-color .15s; }
+.buscar:focus-within { border-color: var(--tinta-3); }
+.buscar input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tinta); font-size: 13.5px; }
+.buscar input::placeholder { color: var(--tinta-3); }
+.filtros { margin-bottom: 14px; }
+
+/* Impresoras */
+.imps { display: grid; gap: 26px; }
+.imps > * { margin-top: 0 !important; }
+.imps .bloque > h2 small b { color: var(--tinta-2); font-weight: 500; }
+/* Varias impresoras: qué sale por dónde (un documento, una impresora) y la lista de impresoras */
+.rutas, .imp-lista { border: 1px solid var(--linea); border-radius: 14px; }
+.ruta-fila { display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px 270px; align-items: center; gap: 0 14px; padding: 12px 16px; }
+.ruta-fila + .ruta-fila, .imp-item + .imp-item { border-top: 1px solid var(--suave); }
+.imp-opts { padding: 0 14px 14px 16px; }
+.imp-opts .nada { display: block; padding: 2px 0 4px; font-size: 13px; }
+.opts-tit { display: flex; align-items: baseline; gap: 10px; margin-top: 18px; font: 600 14px/1.3 var(--titulos); }
+.opts-tit small { color: var(--tinta-3); font: 400 13px Roboto, sans-serif; }
+.opts-tit + .opts-imp { margin-top: 10px; }
+.flecha-ruta { color: var(--tinta-3); font-size: 15px; }
+.imp-fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) 210px 118px auto 34px; align-items: center; gap: 0 12px; padding: 12px 12px 12px 16px; }
+.imp-fila .impr-ic { width: 40px; height: 40px; border-radius: 11px; font-size: 18px; }
+.imp-fila .impr-nom b { font-size: 14.5px; min-height: 26px; }
+.imp-fila .est { justify-self: start; }
+.nada { color: var(--aviso); font-style: normal; }
+.impr { padding: 18px 20px 16px; border: 1px solid var(--linea); border-radius: 16px; }
+.impr-cab { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.impr-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--lienzo); color: var(--tinta); font-size: 20px; }
+.impr-nom { min-width: 0; }
+.impr-nom b { display: flex; align-items: center; gap: 4px; min-height: 28px; font: 600 16px/1.3 var(--titulos); }
+.impr-nom b .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.impr-nom > span { display: block; color: var(--tinta-3); font-size: 13px; }
+.impr-nom input { width: min(320px, 100%); height: 32px; padding: 0 10px; border: 1px solid var(--tinta); border-radius: 8px; background: var(--hoja); color: var(--tinta); font: 600 15px var(--titulos); outline: 0; box-shadow: 0 0 0 3px var(--hover); }
+.impr-cuerpo { display: grid; grid-template-columns: 172px minmax(0, 1fr); align-items: center; gap: 12px 16px; margin-top: 18px; }
+.impr-cuerpo .et { color: var(--tinta-2); font: 500 13px var(--titulos); white-space: nowrap; }
+.impr-cuerpo .desp-w { max-width: 360px; }
+.campo { display: grid; align-content: start; gap: 7px; color: var(--tinta-2); font: 500 13px var(--titulos); }
+.impr-cuerpo .todo { color: var(--tinta-2); font-size: 13.5px; }
+.docs { display: flex; flex-wrap: wrap; gap: 6px; }
+.doc-chip { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 9px; color: var(--tinta-2); font: 500 13px var(--titulos); transition: background-color .15s, border-color .15s, color .15s; }
+.doc-chip:hover { border-color: var(--borde-hover); color: var(--tinta); }
+.doc-chip[aria-pressed="true"] { border-color: var(--tinta); background: var(--tinta); color: var(--hoja); }
+/* Opciones de impresión: una fila por impresora, con el nombre de cada una encima */
+.opts-imp { display: grid; grid-template-columns: 76px repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px 14px 14px; border-radius: 12px; background: var(--lienzo); }
+.opt { display: grid; align-content: start; gap: 5px; min-width: 0; color: var(--tinta-3); font: 500 12px var(--titulos); }
+.impr-pie { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--suave); }
+
+/* Acerca de */
+.acerca { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 22px; padding: 4px 0 24px; }
+.acerca .logo-ic { width: 88px; height: 88px; }
+.rotulo.grande { height: 34px; padding: 2px 13px 0; border-radius: 9px; font-size: 18px; }
+.acerca p { margin-top: 10px; color: var(--tinta-3); font-size: 13.5px; }
+.act { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--linea); border-radius: 14px; }
+.act-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ok-f); color: var(--ok); font-size: 20px; }
+.act.lista .act-ic { background: var(--naranja-f); color: var(--naranja-txt); }
+.act.buscando .act-ic { background: var(--lienzo); color: var(--tinta-2); }
+.act > div > b { display: block; font: 600 15px/1.3 var(--titulos); }
+.act > div > span { display: block; margin-top: 2px; color: var(--tinta-3); font-size: 13px; }
+.novedades { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--linea); border-radius: 14px; }
+.novedades li { position: relative; padding-left: 16px; color: var(--tinta-2); font-size: 13.5px; }
+.novedades li::before { content: ""; position: absolute; left: 3px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--tinta-3); }
+.legal { margin-top: 22px; color: var(--tinta-3); font-size: 12.5px; line-height: 1.7; }
+.legal a { color: var(--tinta-2); }
+
+/* Avisos y ventana de «Añadir impresora» */
+.avisos { position: absolute; bottom: 22px; z-index: 5; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); pointer-events: none; }
+.ventana .avisos { left: calc(50% + 112px); }
+.instalador .avisos { left: calc(50% + 132px); }
+.aviso { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 16px; border-radius: 12px; background: #161b2a; color: #fff; box-shadow: 0 12px 32px rgba(20, 24, 36, .28);
+         font-size: 13.5px; white-space: nowrap; transition: opacity .2s var(--sale), transform .2s var(--sale); }
+.aviso .bi { color: #ffa96c; font-size: 15px; }
+[data-tema="oscuro"] .aviso { background: #e9ecf3; color: #161b2a; }
+[data-tema="oscuro"] .aviso .bi { color: #a84200; }
+@starting-style { .aviso { opacity: 0; transform: translateY(12px); } }
+.aviso.fuera { opacity: 0; transform: translateY(8px); }
+dialog { width: min(470px, calc(100vw - 32px)); padding: 24px 26px 20px; border: 0; border-radius: 18px; background: var(--hoja); color: var(--tinta); box-shadow: 0 24px 70px rgba(10, 13, 20, .3);
+         opacity: 0; transform: scale(.97); transition: opacity .2s var(--sale), transform .2s var(--sale), overlay .2s allow-discrete, display .2s allow-discrete; }
+dialog[open] { opacity: 1; transform: none; }
+@starting-style { dialog[open] { opacity: 0; transform: scale(.97); } }
+dialog::backdrop { background: rgba(10, 13, 20, .45); }
+dialog form { display: grid; gap: 16px; }
+dialog h2 { font: 600 19px/1.3 var(--titulos); }
+dialog .nota { color: var(--tinta-3); font: 400 12.5px Roboto, sans-serif; }
+.dlg-pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+/* Vista previa antes de reimprimir: a la izquierda el papel tal cual; a la derecha qué es, cómo fue y por dónde sale */
+#dlg-ver { width: min(780px, calc(100vw - 32px)); padding: 0; }
+#ver-tit:focus { outline: 0; }
+.ver { display: grid; grid-template-columns: 310px minmax(0, 1fr); }
+.ver-previa { display: grid; place-items: center; min-height: 440px; padding: 26px; border-radius: 18px 0 0 18px; background: var(--lienzo); }
+.ver-datos { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 24px 26px 20px; }
+.ver-datos h2 { font: 600 19px/1.3 var(--titulos); overflow-wrap: anywhere; }
+.ver-datos .sub { margin-top: 2px; color: var(--tinta-3); font-size: 13.5px; }
+.ver-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 13.5px; }
+.ver-dl dt { color: var(--tinta-3); }
+.ver-dl dd { margin: 0; color: var(--tinta); }
+.ver-elegir { display: flex; gap: 10px; }
+.ver-elegir > :first-child:not(:last-child) { flex: 1; min-width: 0; }
+.ver-elegir > :last-child { width: 84px; }
+.ver-nota { display: flex; gap: 8px; color: var(--tinta-3); font-size: 12.5px; line-height: 1.5; }
+.ver-nota .bi { flex: none; margin-top: 2px; }
+.ver-datos .dlg-pie { margin-top: auto; }
+.tr[data-ver] { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Lo propio del programa (no estaba en el boceto) */
+/* Barras de desplazamiento: finas, redondeadas, sin flechas; no llegan a las esquinas redondeadas del panel */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
+::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 8px; background: var(--barra) padding-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--barra-hover); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: transparent; }
+/* Iconos de impresora con el estilo del logo: etiquetas (el logo), folios (folio ancho) o PDF */
+.impr-ic svg { display: block; width: 34px; height: 34px; overflow: visible; }
+.imp-fila .impr-ic svg { width: 30px; height: 30px; }
+.pista-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--hoja); }
+.pista-ic svg { display: block; width: 30px; height: 30px; overflow: visible; }
+body { display: block; overflow: hidden; }
+.ver-previa { padding: 14px; }
+.ver-previa iframe { display: block; width: 100%; height: 100%; min-height: 412px; border: 0; border-radius: 8px; background: #fff; }
+.ver-previa .sin-pdf { padding: 20px; color: var(--tinta-3); font-size: 13.5px; text-align: center; }
+.aviso-fijo { position: absolute; left: 248px; right: 16px; top: 54px; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--mal-f); color: var(--mal); font-size: 13.5px; }
+.vacio-ini { padding: 26px 16px; color: var(--tinta-3); text-align: center; font-size: 13.5px; }
+.ent-info { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; background: var(--lienzo); color: var(--tinta-2); font-size: 13px; }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="izb-tapa" gradientUnits="userSpaceOnUse" x1="28" y1="40" x2="36" y2="22"><stop offset="0" stop-color="#fbaa5c"/><stop offset="1" stop-color="#fdc485"/></linearGradient>
+    <linearGradient id="izb-izq" gradientUnits="userSpaceOnUse" x1="28" y1="40" x2="8" y2="50"><stop offset="0" stop-color="#e45a04"/><stop offset="1" stop-color="#d94e00"/></linearGradient>
+    <linearGradient id="izb-der" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="56"><stop offset="0" stop-color="#fdac5f"/><stop offset="1" stop-color="#f6741e"/></linearGradient>
+    <linearGradient id="izb-hoja" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="35"><stop offset="0" stop-color="#fffaf4"/><stop offset="1" stop-color="#ffecd9"/></linearGradient>
+    <clipPath id="izb-recorte"><polygon points="-11.76,-34 78.24,-34 78.24,13.69 -11.76,46.24"/></clipPath>
+  </defs>
+</svg>
+
+<div class="ventana" id="app" data-modo="simple" data-multi="0">
+  <div class="marca-lado" data-tauri-drag-region><span class="logo-ic" data-logo></span><span class="marca-txt" data-tauri-drag-region><b data-tauri-drag-region>Impresión Z-B</b></span></div>
+  <div class="tb" data-tauri-drag-region>
+    <button class="cap" type="button" data-cap="min" aria-label="Minimizar"><i class="bi bi-dash-lg"></i></button>
+    <button class="cap" type="button" data-cap="max" aria-label="Maximizar"><i class="bi bi-square"></i></button>
+    <button class="cap cerrar" type="button" data-cap="cerrar" aria-label="Cerrar (sigue junto al reloj)"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <nav class="lado" aria-label="Secciones">
+    <button class="v" type="button" data-sec="inicio"><i class="bi bi-house"></i><span>Inicio</span></button>
+    <button class="v" type="button" data-sec="impresoras"><i class="bi bi-printer"></i><span>Impresoras</span><b id="n-imps"></b></button>
+    <button class="v" type="button" data-sec="historial"><i class="bi bi-clock-history"></i><span>Historial</span></button>
+    <button class="v" type="button" data-sec="ajustes"><i class="bi bi-gear"></i><span>Ajustes</span></button>
+    <div class="lado-pie">
+      <button class="nueva-ver" type="button" data-sec="acerca" id="lado-nueva" hidden><i class="bi bi-download"></i><b id="lado-nueva-ver"></b><span>Reiniciar para actualizar</span></button>
+      <div class="estado-mini" id="lado-estado"><span class="luz"></span><b></b><span></span></div>
+      <button class="v" type="button" data-sec="acerca"><i class="bi bi-info-circle"></i><span>Acerca de</span><b id="lado-version"></b></button>
+    </div>
+  </nav>
+
+  <div class="principal">
+    <section class="sec" data-pag="inicio" aria-label="Inicio">
+      <div class="hero" id="hero">
+        <div class="hero-izq">
+          <span class="logo-ic" data-logo></span>
+          <div>
+            <span class="est ok" id="hero-est"></span>
+            <h2 id="hero-nom"></h2>
+            <p id="hero-sub"></p>
+            <div class="hero-acc">
+              <button class="btn prim" type="button" id="hero-prueba" data-prueba="0"><i class="bi bi-printer"></i>Imprimir prueba</button>
+              <button class="btn" type="button" id="hero-elegir" data-ir="impresoras"><i class="bi bi-printer"></i>Elegir impresora</button>
+              <button class="btn" type="button" id="hero-buscar" data-buscar><i class="bi bi-arrow-clockwise"></i>Volver a mirar</button>
+            </div>
+          </div>
+        </div>
+        <div class="hero-der">
+          <h3>Qué se imprime solo</h3>
+          <button class="auto-t" type="button" data-abrir-shipping><span class="auto-ic"><i class="bi bi-sliders"></i></span>
+            <span><b>Se elige en Shipping</b><span class="d">Menú de tu cuenta › Ajustes de impresión</span></span><i class="bi bi-box-arrow-up-right ir"></i></button>
+        </div>
+      </div>
+      <div class="bloque">
+        <h2>Lo último <small id="hoy"></small><button class="enlace" type="button" data-ir="historial">Ver todo<i class="bi bi-arrow-right"></i></button></h2>
+        <div class="lista" id="ultimos"></div>
+      </div>
+    </section>
+
+    <section class="sec" data-pag="impresoras" aria-label="Impresoras" hidden>
+      <div class="cab">
+        <div><h1>Impresoras</h1><p id="imps-sub"></p></div>
+        <div class="acc">
+          <div class="seg" role="group" aria-label="Modo"><button type="button" data-pon-modo="simple">Simple</button><button type="button" data-pon-modo="avanzado">Avanzado</button></div>
+          <button class="btn prim" type="button" data-anadir data-solo-multi><i class="bi bi-plus-lg"></i>Añadir impresora</button>
+        </div>
+      </div>
+      <div class="imps" id="imps"></div>
+    </section>
+
+    <section class="sec" data-pag="historial" aria-label="Historial" hidden>
+      <div class="cab">
+        <div><h1>Historial</h1><p id="hist-sub"></p></div>
+        <div class="acc"><label class="buscar"><i class="bi bi-search"></i><input type="search" id="h-buscar" placeholder="Buscar pedido o documento" aria-label="Buscar en el historial"></label></div>
+      </div>
+      <div class="seg filtros" role="group" aria-label="Filtrar">
+        <button type="button" data-filtro="todo">Todo</button>
+        <button type="button" data-filtro="etiqueta">Etiquetas</button>
+        <button type="button" data-filtro="codigos">Códigos de barras</button>
+        <button type="button" data-filtro="hoja">Hojas</button>
+        <button type="button" data-filtro="mal">Con fallo</button>
+      </div>
+      <div class="lista" id="hist"></div>
+    </section>
+
+    <section class="sec" data-pag="ajustes" aria-label="Ajustes" hidden>
+      <div class="cab">
+        <div><h1>Ajustes</h1><p>Se guardan solos.</p></div>
+        <div class="acc"><div class="seg" role="group" aria-label="Modo"><button type="button" data-pon-modo="simple">Simple</button><button type="button" data-pon-modo="avanzado">Avanzado</button></div></div>
+      </div>
+      <p class="modo-txt" id="modo-txt"></p>
+      <div class="bloque">
+        <h2>Impresión</h2>
+        <ul class="aj">
+          <li class="fila-aj"><label class="tick"><input type="checkbox" id="casilla-multi"><span class="caja"></span>
+            <span><b>Varias impresoras</b><span class="d">Cada cosa por la suya (etiquetas en la Zebra, hojas en la de folios) y con el nombre que quieras.</span></span></label></li>
+          <li class="fila-aj"><div><b>Qué se imprime solo</b><span class="d">Se elige en Shipping, en «Ajustes de impresión» (menú de tu cuenta), y vale para este ordenador.</span></div>
+            <button class="btn" type="button" data-abrir-shipping><i class="bi bi-box-arrow-up-right"></i>Abrir</button></li>
+          <li class="fila-aj" data-solo="avanzado"><div><b>Enseñar las impresoras de PDF</b><span class="d">Microsoft Print to PDF y parecidas no imprimen en papel; solo sirven para probar sin gastar etiquetas.</span></div>
+            <button class="intr" type="button" data-aj="virtuales" aria-label="Enseñar las impresoras de PDF"><span class="sw"></span></button></li>
+        </ul>
+      </div>
+      <div class="bloque">
+        <h2>Programa</h2>
+        <ul class="aj">
+          <li class="fila-aj"><div><b>Tema</b><span class="d">Claro de fábrica.</span></div>
+            <div class="seg" role="group" aria-label="Tema del programa"><button type="button" data-tema-app="claro">Claro</button><button type="button" data-tema-app="oscuro">Oscuro</button><button type="button" data-tema-app="windows">Como Windows</button></div></li>
+          <li class="fila-aj"><div><b>Arrancar con Windows</b><span class="d">Siempre lista al encender el PC.</span></div>
+            <button class="intr" type="button" data-aj="arranque" aria-label="Arrancar con Windows"><span class="sw"></span></button></li>
+          <li class="fila-aj" id="fila-escondida"><div><b>Arrancar escondida</b><span class="d">Se queda junto al reloj sin abrir la ventana.</span></div>
+            <button class="intr" type="button" data-aj="minimizado" aria-label="Arrancar escondida"><span class="sw"></span></button></li>
+        </ul>
+      </div>
+      <div class="bloque" data-solo="avanzado">
+        <h2>Historial y conexión</h2>
+        <ul class="aj">
+          <li class="fila-aj"><div><b>Guardar el historial</b><span class="d">Cada trabajo con su PDF, para verlo y reimprimirlo. Lo más viejo se borra solo.</span></div>
+            <select class="ent peq corta" id="dias" aria-label="Guardar el historial"><option value="7">7 días</option><option value="30">30 días</option><option value="90">90 días</option></select></li>
+          <li class="fila-aj"><div><b>Conexión con Shipping</b><span class="d">Solo Shipping puede mandarle algo, y solo desde este PC.</span></div>
+            <span class="ent-info"><i class="bi bi-lock-fill"></i>127.0.0.1 · puerto <span id="puerto"></span></span></li>
+        </ul>
+      </div>
+      <div class="pista" data-solo="simple"><i class="bi bi-sliders"></i>
+        <div><b>¿Te falta algo?</b><span>En Avanzado: las opciones de cada impresora (copias, tamaño, orientación…), las impresoras de PDF y cuánto se guarda el historial.</span></div>
+        <button class="btn" type="button" data-pon-modo="avanzado">Pasar a Avanzado</button></div>
+    </section>
+
+    <section class="sec" data-pag="acerca" aria-label="Acerca de" hidden>
+      <div class="acerca">
+        <span class="logo-ic" data-logo></span>
+        <div><span class="rotulo grande">Impresión Z-B</span><p id="acerca-version"></p></div>
+      </div>
+      <div class="act" id="act">
+        <span class="act-ic" id="act-ic"></span>
+        <div><b id="act-tit"></b><span id="act-sub"></span></div>
+        <div id="act-btn"></div>
+      </div>
+      <div class="bloque">
+        <ul class="aj">
+          <li class="fila-aj"><div><b>Actualizarse sola</b><span class="d">Al encender el PC, antes de la primera etiqueta. Si no, avisa aquí y en la barra de la izquierda.</span></div>
+            <button class="intr" type="button" data-aj="actualizar_solo" aria-label="Actualizarse sola"><span class="sw"></span></button></li>
+        </ul>
+      </div>
+      <div class="bloque">
+        <h2>Novedades de la 1.0.0</h2>
+        <ul class="novedades">
+          <li>Imprime sola lo que mande Shipping: se enciende en su «Ajustes de impresión».</li>
+          <li>Varias impresoras con nombre, y modo Simple o Avanzado.</li>
+          <li>Vista previa antes de reimprimir: no se reimprime nada sin querer.</li>
+          <li>Tema oscuro.</li>
+        </ul>
+      </div>
+      <p class="legal">Hecho por Z-Bombilla para las empresas que usan Shipping Z-B. Imprime con SumatraPDF (licencia GPLv3). Letras Poppins y Roboto (licencia OFL) e iconos Bootstrap Icons (licencia MIT).</p>
+    </section>
+  </div>
+  <div class="aviso-fijo" id="aviso-fijo" hidden><i class="bi bi-exclamation-triangle-fill"></i><span></span></div>
+  <div class="avisos" aria-live="polite"></div>
+</div>
+
+<dialog id="dlg-ver" aria-labelledby="ver-tit">
+  <form method="dialog" class="ver">
+    <div class="ver-previa" id="ver-previa"></div>
+    <div class="ver-datos">
+      <div><h2 id="ver-tit" tabindex="-1" autofocus></h2><p class="sub" id="ver-sub"></p></div>
+      <span id="ver-est"></span>
+      <dl class="ver-dl" id="ver-dl"></dl>
+      <div class="ver-elegir">
+        <label class="campo" id="ver-imp-l">Imprimir por<select class="ent" id="ver-imp" aria-label="Imprimir por"></select></label>
+        <label class="campo">Copias<input class="ent" id="ver-copias" type="number" min="1" max="9" value="1"></label>
+      </div>
+      <p class="ver-nota" id="ver-nota"></p>
+      <div class="dlg-pie"><button class="btn" type="submit" value="cancelar" formnovalidate>Cancelar</button><button class="btn prim" type="submit" value="ok" id="ver-ok"><i class="bi bi-printer"></i>Reimprimir</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-anadir" aria-labelledby="dlg-tit">
+  <form method="dialog">
+    <h2 id="dlg-tit">Añadir impresora</h2>
+    <label class="campo">Impresora de Windows<select class="ent" id="a-win" aria-label="Impresora de Windows"></select></label>
+    <label class="campo">Nombre<input class="ent" id="a-nom" maxlength="40" placeholder="Por ejemplo: Zebra pequeña" autocomplete="off"></label>
+    <div class="campo"><span>Qué imprime</span><div class="docs" id="a-docs"></div><span class="nota">Lo que marques deja de salir por la impresora que lo tenía.</span></div>
+    <div class="dlg-pie"><button class="btn" type="submit" value="cancelar" formnovalidate>Cancelar</button><button class="btn prim" type="submit" value="ok">Añadir</button></div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  /* La ventana de Impresión Z-B. Lo que se ve sale de Rust (ajustes, impresoras de Windows e historial) y cada cambio se
+     guarda al momento. Ej.: se cambia la orientación de la Zebra pequeña a «Horizontal» → guardar_config → config.json */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  var T = window.__TAURI__, invoke = T.core.invoke, listen = T.event.listen, ventana = T.window.getCurrentWindow();
+
+  // ── El logo ──
+  var BARRAS = [[22.84, 30.72, 22.72, 1.3], [24.06, 30.28, 22.28, .6], [25.08, 29.92, 21.92, 1.7], [26.7, 29.33, 21.33, .6], [27.72, 28.96, 20.96, .6], [28.94, 28.52, 20.52, 1.3],
+    [30.76, 27.86, 19.86, .6], [31.98, 27.42, 19.42, 1.7], [33.61, 26.83, 18.83, .6], [34.82, 26.39, 18.39, 1.3], [36.45, 25.8, 17.8, .6], [37.67, 25.36, 17.36, 1.7], [39.09, 24.85, 16.85, .6]];
+  function logoSvg(anim) {
+    var barras = BARRAS.map(function (b) { return '<line x1="' + b[0] + '" y1="' + b[1] + '" x2="' + b[0] + '" y2="' + b[2] + '" stroke-width="' + b[3] + '"/>'; }).join('');
+    return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"' + (anim ? ' class="imprime"' : '') + '>'
+      + '<polygon points="7.56,32.52 28.24,40 28.24,56 7.56,48.52" fill="url(#izb-izq)"/>'
+      + '<polygon points="28.24,40 56.44,29.8 56.44,45.8 28.24,56" fill="url(#izb-der)"/>'
+      + '<polygon points="7.56,32.52 35.76,22.32 56.44,29.8 28.24,40" fill="url(#izb-tapa)"/>'
+      + '<path d="M7.56 32.52 35.76 22.32 56.44 29.8V45.8L28.24 56 7.56 48.52ZM7.56 32.52 28.24 40 56.44 29.8M28.24 40V56" fill="none" stroke="#b83a00" stroke-width="1.3" stroke-linejoin="round"/>'
+      + '<polygon points="31.62,43.28 45.72,38.18 45.72,40.38 31.62,45.48" fill="#9a3200" stroke="#9a3200" stroke-width=".6" stroke-linejoin="round"/>'
+      + '<polygon points="19.4,34.97 42.53,26.6 40.84,25.99 17.71,34.36" fill="#8f2d00"/>'
+      + '<g clip-path="url(#izb-recorte)"><g class="etq">'
+      + '<polygon points="20.81,34.46 41.12,27.11 41.12,8.11 20.81,15.46" fill="url(#izb-hoja)" stroke="#c2541a" stroke-width=".8" stroke-linejoin="round"/>'
+      + '<g stroke="#c9a48a" stroke-width="1.1" stroke-linecap="round"><line x1="22.84" y1="17.92" x2="33.4" y2="14.1"/><line x1="22.84" y1="20.32" x2="29.95" y2="17.75"/></g>'
+      + '<g stroke="#2b160a">' + barras + '</g>'
+      + '</g></g>'
+      + '<circle cx="52.49" cy="36.43" r="1.4" fill="#fff7ee"/>'
+      + '</svg>';
+  }
+  $$('[data-logo]').forEach(function (el) { el.innerHTML = logoSvg(el.getAttribute('data-logo') === 'anim'); });
+  // «Se elige en Shipping»: abre su «Ajustes de impresión» en el navegador (siempre la misma dirección, la pone el programa)
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-abrir-shipping]')) { invoke('abrir_ajustes_shipping').catch(function () {}); }
+  });
+  // El icono de las impresoras (propio, no el logo): caja con los folios entrando por detrás, pantallita y bandeja
+  // de salida con la hoja impresa. Misma perspectiva y naranjas que el logo
+  function iconoImpresora() {
+    return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g transform="translate(-4.52 7.45)"><polygon points="10.20,27.20 29.00,34.00 29.00,47.00 10.20,40.20" fill="url(#izb-izq)"/><polygon points="29.00,34.00 57.20,23.80 57.20,36.80 29.00,47.00" fill="url(#izb-der)"/><polygon points="10.20,27.20 38.40,17.00 57.20,23.80 29.00,34.00" fill="url(#izb-tapa)"/><path d="M10.20 27.20 38.40 17.00 57.20 23.80 V36.80 L29.00 47.00 10.20 40.20 Z M10.20 27.20 29.00 34.00 57.20 23.80 M29.00 34.00 V47.00" fill="none" stroke="#b83a00" stroke-width="1.3" stroke-linejoin="round"/><polygon points="18.47,27.74 39.90,19.99 37.65,19.18 16.22,26.93" fill="#8f2d00"/><polygon points="19.45,27.28 38.63,20.35 34.30,3.28 15.13,10.22" fill="url(#izb-hoja)" stroke="#c2541a" stroke-width=".8" stroke-linejoin="round"/><polygon points="18.85,27.06 38.02,20.13 35.20,2.11 16.03,9.04" fill="url(#izb-hoja)" stroke="#c2541a" stroke-width=".8" stroke-linejoin="round"/><polygon points="45.36,26.45 52.12,24.00 47.99,22.51 41.22,24.96" fill="#9a3200" stroke="#9a3200" stroke-width=".5" stroke-linejoin="round"/><polygon points="32.95,37.77 53.25,30.43 53.25,32.23 32.95,39.57" fill="#9a3200" stroke="#9a3200" stroke-width=".6" stroke-linejoin="round"/><polygon points="31.82,41.18 54.38,33.02 62.84,36.08 40.28,44.24" fill="#fdac5f" stroke="#b83a00" stroke-width="1.1" stroke-linejoin="round"/><polygon points="34.64,39.56 51.56,33.44 58.52,35.96 41.60,42.08" fill="url(#izb-hoja)" stroke="#c2541a" stroke-width=".7" stroke-linejoin="round"/><g stroke="#c9a48a" stroke-width="1" stroke-linecap="round"><line x1="37.87" y1="39.75" x2="48.36" y2="35.96"/><line x1="39.57" y1="40.36" x2="52.76" y2="35.59"/><line x1="41.26" y1="40.97" x2="50.06" y2="37.79"/></g></g></svg>';
+  }
+  // Las de PDF (solo si se enseñan): un documento con su esquina doblada
+  function iconoPdf() {
+    return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+      + '<path d="M19 7h19l11 11v37a2 2 0 0 1-2 2H19a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="url(#izb-hoja)" stroke="#b83a00" stroke-width="1.8" stroke-linejoin="round"/>'
+      + '<path d="M38 7v9a2 2 0 0 0 2 2h9" fill="#fbaa5c" stroke="#b83a00" stroke-width="1.8" stroke-linejoin="round"/>'
+      + '<rect x="14" y="34" width="30" height="14" rx="3" fill="url(#izb-izq)"/>'
+      + '<text x="29" y="44.6" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="700" font-size="9.5" fill="#fff7ee">PDF</text></svg>';
+  }
+  // Qué icono le toca a cada impresora: el de impresora, salvo las de PDF (el documento). El nombre dice además si es de
+  // etiquetas (debajo pone «Impresora de etiquetas»). Ej.: «ZDesigner ZD421» → impresora de etiquetas
+  var DE_ETIQUETAS = /zebra|zdesigner|\bz[dt]\d|gk4|gx4|brother\s*ql|\bql-\d|dymo|\btsc\b|godex|label|etiq|t[eé]rmica|thermal/i;
+  function iconoImp(nombreWin) {
+    var w = win(nombreWin);
+    return w && w.virtual_ ? iconoPdf() : iconoImpresora();
+  }
+
+  // ── Datos: los de Rust ──
+  var DOCS = {etiqueta: ['Etiquetas de envío', 'bi-tag', '10 × 15 cm · Nuevo envío y Reimprimir'], codigos: ['Códigos de barras', 'bi-upc', '7 × 4 cm · Pedidos a proveedor'],
+    hoja: ['Hojas de recogida', 'bi-file-earmark-text', 'A4 · Pedidos']};
+  var SINGULAR = {etiqueta: 'Etiqueta de envío', codigos: 'Códigos de barras', hoja: 'Hoja de recogida'};
+  var ORDEN = ['etiqueta', 'codigos', 'hoja'];
+  var C = null, H = [], WIN = [], PUERTO = 17710, VERSION = '', sec = 'inicio', filtro = 'todo';
+  // Actualizaciones: la versión nueva que espera (o null), si se está mirando y lo que pasó la última vez que se miró
+  var NUEVA = null, actBuscando = false, actError = '', actMirado = '';
+
+  function aviso(txt, icono) {
+    var cont = $('.avisos'), a = document.createElement('div');
+    a.className = 'aviso';
+    a.innerHTML = '<i class="bi ' + (icono || 'bi-check-circle-fill') + '"></i><span>' + esc(txt) + '</span>';
+    cont.appendChild(a);
+    while (cont.children.length > 2) { cont.firstChild.remove(); }
+    setTimeout(function () { a.classList.add('fuera'); setTimeout(function () { a.remove(); }, 220); }, icono === 'bi-x-circle-fill' ? 6000 : 3200);
+  }
+  function guardar() {
+    return invoke('guardar_config', {config: C}).then(function () { return true; }, function (e) { aviso(String(e), 'bi-x-circle-fill'); return false; });
+  }
+  function usa(doc) { return doc === 'etiqueta' || C.vistos.indexOf(doc) >= 0; }
+  function usados() { return ORDEN.filter(usa); }
+  function enFrase(l) { return l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]; }
+  function win(nombre) { for (var k = 0; k < WIN.length; k++) { if (WIN[k].nombre === nombre) { return WIN[k]; } } return null; }
+  function nombreImp(p) { return C.varias && (p.nombre || '').trim() ? p.nombre.trim() : (p.windows || 'Sin elegir'); }
+  function impDe(doc) {
+    if (C.varias) { for (var k = 0; k < C.impresoras.length; k++) { if (C.impresoras[k].docs.indexOf(doc) >= 0) { return C.impresoras[k]; } } }
+    return C.impresoras[0];
+  }
+  // Cómo está una impresora: sin elegir, no está en Windows, sin conexión o preparada
+  function como(p) {
+    if (!p.windows) { return ['gris', 'bi-dash-circle', 'Sin elegir']; }
+    var w = win(p.windows);
+    if (WIN.length && !w) { return ['mal', 'bi-x-circle-fill', 'No está en Windows']; }
+    if (w && w.desconectada) { return ['mal', 'bi-x-circle-fill', 'Sin conexión']; }
+    return ['ok', 'bi-check-circle-fill', 'Preparada'];
+  }
+  function deVerdad(nombre, elegida) { var w = win(nombre); return !w || !w.virtual_ || C.virtuales || nombre === elegida; }
+  function opcionesWin(sel, quitar) {
+    var l = WIN.filter(function (w) { return deVerdad(w.nombre, sel) && (!quitar || quitar.indexOf(w.nombre) < 0 || w.nombre === sel); });
+    var h = sel ? '' : '<option value="" selected>Elige una impresora</option>';
+    if (sel && !win(sel)) { h += '<option value="' + esc(sel) + '" selected>' + esc(sel) + ' (no está en Windows)</option>'; }
+    return h + l.map(function (w) {
+      return '<option value="' + esc(w.nombre) + '" data-sub="' + (w.predeterminada ? 'La de Windows de siempre' : w.virtual_ ? 'Guarda un archivo, no imprime' : w.desconectada ? 'Sin conexión' : 'Impresora de Windows') + '"' + (w.nombre === sel ? ' selected' : '') + '>' + esc(w.nombre) + '</option>';
+    }).join('');
+  }
+  function hora(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function diaDe(ms) {
+    var d = new Date(ms), hoy = new Date(), ayer = new Date();
+    ayer.setDate(hoy.getDate() - 1);
+    var igual = function (a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
+    return igual(d, hoy) ? 'Hoy' : igual(d, ayer) ? 'Ayer' : ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+  }
+
+  // ── Pintar ──
+  function estadoChip(p) { var c = como(p); return '<span class="est ' + c[0] + '"><i class="bi ' + c[1] + '"></i>' + c[2] + '</span>'; }
+  function filaTrabajo(t) {
+    var d = DOCS[t.tipo] || DOCS.etiqueta;
+    var est = t.ok ? '<span class="est ok"><i class="bi bi-check-lg"></i>Impresa</span>' : '<span class="est mal" title="' + esc(t.detalle) + '"><i class="bi bi-x-lg"></i>Falló</span>';
+    var sub = t.origen === 'Prueba' ? 'Desde el programa' : (SINGULAR[t.tipo] || '') + (t.origen ? ' · ' + t.origen : '');
+    return '<div class="tr" data-ver="' + t.ms + '" tabindex="0" role="button" aria-label="Ver ' + esc(t.nombre) + '"><time>' + hora(t.ms) + '</time>'
+      + '<span class="doc-ic" title="' + esc(d[0]) + '"><i class="bi ' + d[1] + '"></i></span>'
+      + '<div class="doc"><b>' + esc(t.nombre) + '</b><span>' + esc(sub) + '</span></div>'
+      + '<span class="imp" title="' + esc(t.impresora) + '">' + esc(t.impresora || '—') + '</span>' + est
+      + '<button class="icono" type="button" data-ver="' + t.ms + '" title="Ver y reimprimir" aria-label="Ver y reimprimir ' + esc(t.nombre) + '"><i class="bi bi-arrow-counterclockwise"></i></button></div>';
+  }
+  function pintarInicio() {
+    var p = C.impresoras[0], varias = C.varias && C.impresoras.length > 1, c = como(p), sinElegir = !p.windows;
+    var malas = C.impresoras.filter(function (x) { return como(x)[0] === 'mal'; });
+    var mal = malas.length > 0;
+    $('#hero').classList.toggle('mal', mal);
+    $('#hero-est').className = 'est ' + (mal ? 'mal' : sinElegir ? 'gris' : 'ok');
+    $('#hero-est').innerHTML = mal ? '<i class="bi bi-x-circle-fill"></i>' + esc(como(malas[0])[2]) : sinElegir ? '<i class="bi bi-dash-circle"></i>Falta elegir la impresora' : '<i class="bi bi-check-circle-fill"></i>Lista para imprimir';
+    $('#hero-nom').textContent = sinElegir ? 'Elige la impresora de las etiquetas' : mal ? nombreImp(malas[0]) + (como(malas[0])[2] === 'Sin conexión' ? ' no contesta' : ' no está') : varias ? C.impresoras.length + ' impresoras preparadas' : nombreImp(p);
+    $('#hero-sub').innerHTML = sinElegir ? 'En Impresoras, elige por cuál salen. Luego imprime una prueba.'
+      : mal ? (como(malas[0])[2] === 'Sin conexión' ? 'Mira que esté encendida y con el cable puesto.' : 'Windows ya no la tiene: elige otra en Impresoras.')
+      : varias ? C.impresoras.map(function (x) { return '<span class="nw">' + esc(nombreImp(x)) + '</span>'; }).join(' · ')
+      : 'Impresora de Windows' + (win(p.windows) && win(p.windows).predeterminada ? ' · la de siempre' : '');
+    $('#hero-prueba').hidden = sinElegir;
+    $('#hero-elegir').hidden = !sinElegir;
+    $('#hero-buscar').hidden = !mal;
+    var hoy = H.filter(function (t) { return diaDe(t.ms) === 'Hoy'; });
+    var cuenta = function (f, uno, varios) { var n = hoy.filter(f).length; return n + ' ' + (n === 1 ? uno : varios); };
+    $('#hoy').textContent = !hoy.length ? '' : 'Hoy: ' + cuenta(function (t) { return t.tipo === 'etiqueta' && t.ok && t.origen !== 'Prueba'; }, 'etiqueta', 'etiquetas')
+      + (usa('hoja') ? ' · ' + cuenta(function (t) { return t.tipo === 'hoja' && t.ok; }, 'hoja', 'hojas') : '')
+      + ' · ' + cuenta(function (t) { return !t.ok; }, 'fallo', 'fallos');
+    $('#ultimos').innerHTML = H.length ? H.slice(0, 5).map(filaTrabajo).join('') : '<p class="vacio-ini">Todavía no ha impreso nada. Cuando Shipping le mande una etiqueta, saldrá aquí.</p>';
+  }
+  function pintarHist() {
+    if (filtro !== 'todo' && filtro !== 'mal' && (!usa(filtro) || usados().length < 2)) { filtro = 'todo'; }
+    var q = $('#h-buscar').value.trim().toLowerCase(), dia = '', h = '';
+    H.forEach(function (t) {
+      if (filtro === 'mal' ? t.ok : filtro !== 'todo' && t.tipo !== filtro) { return; }
+      if (q && (t.nombre + ' ' + t.origen + ' ' + t.impresora).toLowerCase().indexOf(q) < 0) { return; }
+      var d = diaDe(t.ms);
+      if (d !== dia) { dia = d; h += '<div class="dia">' + esc(dia) + '</div>'; }
+      h += filaTrabajo(t);
+    });
+    $('#hist').innerHTML = h || '<p class="vacio">' + (H.length ? 'Nada con este filtro.' : 'Todavía no ha impreso nada.') + '</p>';
+    $('#hist-sub').textContent = 'Lo que ha impreso este PC en los últimos ' + C.historial_dias + ' días.';
+    $$('[data-filtro]').forEach(function (b) {
+      var f = b.getAttribute('data-filtro');
+      b.hidden = f !== 'todo' && f !== 'mal' && (!usa(f) || usados().length < 2);
+      b.setAttribute('aria-pressed', String(f === filtro));
+    });
+  }
+  function campoOpt(i, campo, titulo, valores) {
+    var o = C.impresoras[i].opciones;
+    return '<div class="opt"><span>' + titulo + '</span><select class="ent peq" data-opt="' + i + '" data-campo="' + campo + '" aria-label="' + esc(titulo) + '">'
+      + valores.map(function (v) { return '<option value="' + v[0] + '"' + (o[campo] === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></div>';
+  }
+  function opciones(i) {
+    return '<div class="opts-imp">'
+      + '<label class="opt">Copias<input class="ent peq" type="number" min="1" max="9" value="' + C.impresoras[i].opciones.copias + '" data-opt="' + i + '" data-campo="copias"></label>'
+      + campoOpt(i, 'ajuste', 'Tamaño', [['fit', 'Ajustar a la página'], ['noscale', 'Tamaño real']])
+      + campoOpt(i, 'orientacion', 'Orientación', [['', 'Automática'], ['portrait', 'Vertical'], ['landscape', 'Horizontal']])
+      + campoOpt(i, 'color', 'Color', [['monochrome', 'Blanco y negro'], ['color', 'Color']])
+      + campoOpt(i, 'caras', 'Caras', [['simplex', 'Una cara'], ['duplex', 'Doble cara']]) + '</div>';
+  }
+  function tarjeta(p) {
+    return '<article class="impr" data-i="0">'
+      + '<div class="impr-cab"><span class="impr-ic">' + iconoImp(p.windows) + '</span><div class="impr-nom"><b><span class="nom">' + esc(p.windows || 'Sin elegir') + '</span></b><span>' + (DE_ETIQUETAS.test(p.windows || '') ? 'Impresora de etiquetas' : p.windows ? 'Impresora de Windows' : 'Elige una abajo') + '</span></div>' + estadoChip(p) + '</div>'
+      + '<div class="impr-cuerpo"><span class="et">Impresora de Windows</span><select class="ent" data-win="0" aria-label="Impresora de Windows">' + opcionesWin(p.windows) + '</select>'
+      + (usados().length > 1 ? '<span class="et">Imprime aquí</span><p class="todo">Todo: ' + esc(enFrase(usados().map(function (d) { return DOCS[d][0].toLowerCase(); }))) + '.</p>' : '') + '</div>'
+      + '<div data-solo="avanzado"><h3 class="opts-tit">Opciones de impresión <small>Lo del diálogo de imprimir de Chrome, puesto una vez.</small></h3>' + opciones(0) + '</div>'
+      + '<div class="impr-pie"><button class="btn" type="button" data-prueba="0"' + (p.windows ? '' : ' disabled') + '><i class="bi bi-printer"></i>Imprimir prueba</button>'
+      + '<button class="btn fantasma" type="button" data-buscar><i class="bi bi-arrow-clockwise"></i>Buscar impresoras</button></div></article>';
+  }
+  function filaRuta(doc) {
+    var i = C.impresoras.indexOf(impDe(doc));
+    return '<div class="ruta-fila"><span class="doc-ic"><i class="bi ' + DOCS[doc][1] + '"></i></span>'
+      + '<div class="doc"><b>' + esc(DOCS[doc][0]) + '</b><span>' + esc(DOCS[doc][2]) + '</span></div><i class="bi bi-arrow-right flecha-ruta" aria-hidden="true"></i>'
+      + '<select class="ent" data-ruta="' + doc + '" aria-label="Por qué impresora salen las ' + esc(DOCS[doc][0].toLowerCase()) + '">'
+      + C.impresoras.map(function (x, k) { return '<option value="' + k + '" data-sub="' + esc(x.windows || 'Sin elegir') + '"' + (k === i ? ' selected' : '') + '>' + esc(nombreImp(x)) + '</option>'; }).join('') + '</select></div>';
+  }
+  function filaImp(p, i) {
+    var docs = usados().filter(function (d) { return p.docs.indexOf(d) >= 0; }).map(function (d, k) { var n = DOCS[d][0]; return k ? n.toLowerCase() : n; });
+    return '<div class="imp-item"><div class="imp-fila" data-i="' + i + '"><span class="impr-ic">' + iconoImp(p.windows) + '</span>'
+      + '<div class="impr-nom"><b><span class="nom">' + esc(nombreImp(p)) + '</span><button class="icono peq" type="button" data-renombrar="' + i + '" title="Cambiar el nombre" aria-label="Cambiar el nombre"><i class="bi bi-pencil"></i></button></b>'
+      + '<span>' + (docs.length ? esc(enFrase(docs)) : '<em class="nada">No imprime nada todavía</em>') + '</span></div>'
+      + '<select class="ent peq" data-win="' + i + '" aria-label="Impresora de Windows">' + opcionesWin(p.windows) + '</select>'
+      + estadoChip(p)
+      + '<button class="btn" type="button" data-prueba="' + i + '"' + (p.windows ? '' : ' disabled') + '><i class="bi bi-printer"></i>Prueba</button>'
+      + (C.impresoras.length > 1 ? '<button class="icono" type="button" data-quitar="' + i + '" title="Quitar" aria-label="Quitar"><i class="bi bi-trash3"></i></button>' : '<span></span>')
+      + '</div><div class="imp-opts" data-solo="avanzado">' + opciones(i) + '</div></div>';
+  }
+  function pintarImpresoras() {
+    $('#imps-sub').textContent = C.varias ? 'Cada documento sale por la impresora que elijas.' : 'Una para todo. ¿Tienes más? Actívalo en Ajustes › Varias impresoras.';
+    $('#imps').innerHTML = C.varias
+      ? '<div class="bloque"><h2>Qué sale por dónde</h2><div class="rutas">' + usados().map(filaRuta).join('') + '</div></div>'
+        + '<div class="bloque"><h2>Tus impresoras <small><b>' + C.impresoras.length + '</b></small></h2><div class="imp-lista">' + C.impresoras.map(filaImp).join('') + '</div></div>'
+      : tarjeta(C.impresoras[0])
+        + '<div class="pista"><span class="pista-ic">' + iconoImpresora() + '</span><div><b>¿Varias impresoras?</b><span>Por ejemplo, las etiquetas en la Zebra y las hojas de recogida en la de folios.</span></div><button class="btn" type="button" data-ir="ajustes">Ir a Ajustes</button></div>';
+  }
+  function pintarLado() {
+    var malas = C.impresoras.filter(function (x) { return como(x)[0] === 'mal'; }), p = C.impresoras[0], e = $('#lado-estado');
+    e.classList.toggle('mal', malas.length > 0 || !p.windows);
+    e.children[1].textContent = malas.length ? como(malas[0])[2] : !p.windows ? 'Falta la impresora' : 'Lista para imprimir';
+    e.children[2].textContent = malas.length ? nombreImp(malas[0]) : C.varias && C.impresoras.length > 1 ? C.impresoras.length + ' impresoras' : nombreImp(p);
+    $('#n-imps').innerHTML = malas.length ? '<span class="punto" title="Una no contesta"></span>' : C.varias && C.impresoras.length > 1 ? String(C.impresoras.length) : '';
+    $('#lado-version').textContent = VERSION;
+  }
+  function pintarAjustes() {
+    $('#casilla-multi').checked = C.varias;
+    // «Arrancar escondida» se ve apagada mientras no arranque con Windows (si no, parecía encendida pero en gris)
+    $$('[data-aj]').forEach(function (b) { var k = b.getAttribute('data-aj'); b.setAttribute('aria-pressed', String(k === 'minimizado' ? !!(C.minimizado && C.arranque) : !!C[k])); });
+    $('[data-aj="minimizado"]').disabled = !C.arranque;
+    $('#fila-escondida').classList.toggle('apagada', !C.arranque);
+    $$('[data-pon-modo]').forEach(function (b) { if (b.closest('.seg')) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pon-modo') === C.modo)); } });
+    $$('[data-tema-app]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tema-app') === C.tema)); });
+    $('#modo-txt').textContent = C.modo === 'simple' ? 'Simple: lo justo para imprimir. Lo demás va de fábrica.' : 'Avanzado: todas las opciones, para quien monta el puesto o da soporte.';
+    $('#dias').value = String(C.historial_dias);
+    $('#puerto').textContent = PUERTO;
+    $('#acerca-version').textContent = 'Versión ' + VERSION;
+  }
+  function pintarAcerca() {
+    var a = $('#act');
+    a.className = 'act' + (actBuscando ? ' buscando' : NUEVA ? ' lista' : '');
+    $('#act-ic').innerHTML = actBuscando ? '<span class="rueda"></span>' : NUEVA ? '<i class="bi bi-download"></i>' : actError ? '<i class="bi bi-wifi-off"></i>' : '<i class="bi bi-check-lg"></i>';
+    $('#act-tit').textContent = actBuscando ? 'Buscando actualizaciones…' : NUEVA ? 'Versión ' + NUEVA + ' lista para instalar' : actError ? 'No se ha podido mirar' : actMirado ? 'Estás al día' : 'Versión ' + VERSION;
+    $('#act-sub').textContent = actBuscando ? 'Un momento.' : NUEVA ? 'Se cierra, se actualiza y vuelve a abrirse sola. Nunca a mitad de una impresión.'
+      : actError ? actError + '. Se vuelve a mirar sola cada 6 horas.' : actMirado ? 'Comprobado a las ' + actMirado + '.' : 'Se mira sola al encender el PC y cada 6 horas.';
+    $('#act-btn').innerHTML = actBuscando ? '' : NUEVA ? '<button class="btn prim" type="button" data-reiniciar><i class="bi bi-arrow-repeat"></i>Reiniciar y actualizar</button>'
+      : '<button class="btn" type="button" data-buscar-act><i class="bi bi-arrow-clockwise"></i>Buscar actualizaciones</button>';
+    $('#lado-nueva').hidden = !NUEVA;
+    $('#lado-nueva-ver').textContent = NUEVA ? 'Versión ' + NUEVA + ' lista' : '';
+  }
+  function pintar() {
+    if (!C) { return; }
+    var tema = C.tema === 'windows' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro') : C.tema;
+    document.documentElement.setAttribute('data-tema', tema);
+    var app = $('#app');
+    app.setAttribute('data-modo', C.modo);
+    app.setAttribute('data-multi', C.varias ? '1' : '0');
+    $$('.lado .v[data-sec]').forEach(function (b) { if (b.getAttribute('data-sec') === sec) { b.setAttribute('aria-current', 'page'); } else { b.removeAttribute('aria-current'); } });
+    $$('[data-pag]').forEach(function (s) { s.hidden = s.getAttribute('data-pag') !== sec; });
+    pintarLado(); pintarInicio(); pintarImpresoras(); pintarHist(); pintarAjustes(); pintarAcerca();
+    mejorarSelects();
+    mejorarNumeros();
+  }
+
+  // ── Qué hace cada cosa ──
+  function irA(s) { sec = s; pintar(); $('.principal').scrollTop = 0; }
+  function ponerDoc(doc, i) {
+    var p = C.impresoras[i];
+    if (!p || p.docs.indexOf(doc) >= 0) { return; }
+    C.impresoras.forEach(function (x) { x.docs = x.docs.filter(function (d) { return d !== doc; }); });
+    p.docs.push(doc);
+    guardar(); pintar();
+    aviso(DOCS[doc][0] + ': ahora por ' + nombreImp(p));
+  }
+  function renombrar(i) {
+    var b = $('#imps [data-i="' + i + '"] .impr-nom b'), p = C.impresoras[i];
+    if (!b) { return; }
+    b.innerHTML = '<input type="text" maxlength="40" aria-label="Nombre de la impresora" value="' + esc(nombreImp(p)) + '">';
+    var inp = b.querySelector('input'), hecho = false;
+    inp.focus(); inp.select();
+    function fin(vale) {
+      if (hecho) { return; }
+      hecho = true;
+      var v = inp.value.trim();
+      if (vale && v && v !== p.nombre) { p.nombre = v; guardar(); aviso('Nombre cambiado: ' + v); }
+      pintar();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { fin(true); } else if (e.key === 'Escape') { fin(false); } });
+    inp.addEventListener('blur', function () { fin(true); });
+  }
+  function buscarImpresoras(otraVez) {
+    return invoke('impresoras', {otraVez: !!otraVez}).then(function (l) { WIN = l || []; pintar(); return WIN; }, function (e) { aviso(String(e), 'bi-x-circle-fill'); });
+  }
+  function nuevaImpresora(windows, nombre, docs) { return {nombre: nombre || '', windows: windows || '', docs: docs || [], opciones: {copias: 1, ajuste: 'fit', orientacion: '', color: 'monochrome', caras: 'simplex'}}; }
+
+  // «Añadir impresora»: solo las de Windows que aún no están
+  var aDocs = [];
+  function abrirAnadir() {
+    var usadas = C.impresoras.map(function (p) { return p.windows; });
+    var libres = WIN.filter(function (w) { return (!w.virtual_ || C.virtuales) && usadas.indexOf(w.nombre) < 0; });
+    if (!libres.length) { aviso('Ya están todas las impresoras de este PC. Si falta una, mira que esté instalada en Windows y pulsa «Buscar impresoras».', 'bi-info-circle-fill'); return; }
+    $('#a-win').innerHTML = libres.map(function (w) { return '<option value="' + esc(w.nombre) + '" data-sub="' + (w.desconectada ? 'Sin conexión' : 'Impresora de Windows') + '">' + esc(w.nombre) + '</option>'; }).join('');
+    $('#a-nom').value = '';
+    $('#a-nom').placeholder = 'Por ejemplo: ' + libres[0].nombre;
+    aDocs = [];
+    pintarADocs();
+    mejorarSelects($('#dlg-anadir'));
+    $('#dlg-anadir').showModal();
+  }
+  function pintarADocs() {
+    $('#a-docs').innerHTML = usados().map(function (d) { return '<button class="doc-chip" type="button" data-a-doc="' + d + '" aria-pressed="' + (aDocs.indexOf(d) >= 0) + '"><i class="bi ' + DOCS[d][1] + '"></i>' + esc(DOCS[d][0]) + '</button>'; }).join('');
+  }
+  $('#a-win').addEventListener('change', function () { $('#a-nom').placeholder = 'Por ejemplo: ' + this.value; });
+  $('#dlg-anadir').addEventListener('close', function () {
+    if (this.returnValue !== 'ok') { return; }
+    var w = $('#a-win').value, nom = $('#a-nom').value.trim();
+    C.impresoras.forEach(function (x) { x.docs = x.docs.filter(function (d) { return aDocs.indexOf(d) < 0; }); });
+    C.impresoras.push(nuevaImpresora(w, nom, aDocs.slice()));
+    guardar(); pintar();
+    aviso('Añadida: ' + (nom || w));
+  });
+
+  // ── Vista previa antes de reimprimir: el PDF de verdad, con el visor de PDF de Windows ──
+  var verMs = 0, verUrl = '';
+  function abrirVer(ms) {
+    var t = H.filter(function (x) { return x.ms === ms; })[0];
+    if (!t) { return; }
+    verMs = ms;
+    var tipo = t.origen === 'Prueba' ? 'Prueba de impresión' : SINGULAR[t.tipo] || '';
+    $('#ver-tit').textContent = t.nombre;
+    $('#ver-sub').textContent = t.origen === 'Prueba' ? 'Desde el programa' : tipo + (t.origen ? ' · ' + t.origen : '');
+    $('#ver-est').innerHTML = t.ok ? '<span class="est ok"><i class="bi bi-check-lg"></i>Impresa</span>' : '<span class="est mal"><i class="bi bi-x-lg"></i>Falló: ' + esc(t.detalle) + '</span>';
+    $('#ver-dl').innerHTML = '<dt>Cuándo</dt><dd>' + esc(diaDe(t.ms)) + ', ' + hora(t.ms) + '</dd>' + (t.origen ? '<dt>De dónde</dt><dd>' + esc(t.origen) + '</dd>' : '') + '<dt>Salió por</dt><dd>' + esc(t.impresora || '—') + '</dd>';
+    var p = impDe(t.tipo);
+    $('#ver-imp').innerHTML = C.impresoras.map(function (x, k) { return '<option value="' + k + '" data-sub="' + esc(x.windows) + '"' + (x === p ? ' selected' : '') + '>' + esc(nombreImp(x)) + '</option>'; }).join('');
+    $('#ver-imp-l').hidden = !(C.varias && C.impresoras.length > 1);
+    $('#ver-copias').value = 1;
+    $('#ver-nota').innerHTML = t.tipo === 'etiqueta' && t.origen !== 'Prueba'
+      ? '<i class="bi bi-info-circle"></i><span>Saca otra copia de la misma etiqueta: no crea otro envío ni se paga otra vez. Si la de antes ya está pegada en el paquete, no hace falta.</span>'
+      : '<i class="bi bi-info-circle"></i><span>Sale igual que la primera vez.</span>';
+    $('#ver-ok').innerHTML = '<i class="bi bi-printer"></i>' + (t.ok ? 'Reimprimir' : 'Volver a imprimir');
+    $('#ver-ok').disabled = !t.pdf;
+    $('#ver-previa').innerHTML = t.pdf ? '<p class="sin-pdf"><span class="rueda"></span></p>' : '<p class="sin-pdf">Su PDF no se guardó, así que no se puede ver ni reimprimir.</p>';
+    if (t.pdf) {
+      invoke('leer_pdf', {ms: ms}).then(function (b64) {
+        if (verMs !== ms) { return; }
+        var bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) { bytes[k] = bin.charCodeAt(k); }
+        if (verUrl) { URL.revokeObjectURL(verUrl); }
+        verUrl = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
+        $('#ver-previa').innerHTML = '<iframe title="Vista previa" src="' + verUrl + '#toolbar=0&navpanes=0&view=Fit"></iframe>';
+      }, function (e) {
+        $('#ver-previa').innerHTML = '<p class="sin-pdf">' + esc(String(e)) + '</p>';
+        $('#ver-ok').disabled = true;
+      });
+    }
+    mejorarSelects($('#dlg-ver'));
+    mejorarNumeros($('#dlg-ver'));
+    $('#dlg-ver').showModal();
+  }
+  $('#dlg-ver').addEventListener('close', function () {
+    if (this.returnValue !== 'ok' || !verMs) { return; }
+    var i = C.varias && C.impresoras.length > 1 ? +$('#ver-imp').value : 0, n = Math.max(1, Math.min(9, +$('#ver-copias').value || 1));
+    invoke('reimprimir', {ms: verMs, indice: i, copias: n}).then(function () {
+      aviso((n > 1 ? n + ' copias reimpresas' : 'Reimpresa') + ' por ' + nombreImp(C.impresoras[i]), 'bi-printer');
+    }, function (e) { aviso(String(e), 'bi-x-circle-fill'); });
+  });
+  document.addEventListener('click', function (e) {
+    var r = e.target.closest && e.target.closest('.tr[data-ver]');
+    if (r && !e.target.closest('button')) { abrirVer(+r.getAttribute('data-ver')); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.tr[data-ver]')) { e.preventDefault(); abrirVer(+e.target.getAttribute('data-ver')); }
+  });
+
+  function mejorarNumeros(raiz) {
+    $$('input[type="number"]', raiz).forEach(function (n) {
+      if (!n.parentNode.classList.contains('num')) {
+        var w = document.createElement('span');
+        w.className = 'num' + (n.classList.contains('peq') ? ' peq' : '');
+        n.parentNode.insertBefore(w, n);
+        w.insertAdjacentHTML('beforeend', '<button type="button" data-num="-1" aria-label="Una menos" tabindex="-1"><i class="bi bi-dash"></i></button>');
+        w.appendChild(n);
+        w.insertAdjacentHTML('beforeend', '<button type="button" data-num="1" aria-label="Una más" tabindex="-1"><i class="bi bi-plus"></i></button>');
+        n.classList.remove('ent', 'peq');
+      }
+      var v = +n.value || 1, w2 = n.parentNode;
+      w2.querySelector('[data-num="-1"]').disabled = v <= (+n.min || 1);
+      w2.querySelector('[data-num="1"]').disabled = v >= (+n.max || 9);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-num]');
+    if (!b) { return; }
+    var n = b.parentNode.querySelector('input'), v = Math.max(+n.min || 1, Math.min(+n.max || 9, (+n.value || 1) + +b.getAttribute('data-num')));
+    if (v !== +n.value) { n.value = v; n.dispatchEvent(new Event('change', {bubbles: true})); }
+    mejorarNumeros(b.parentNode.parentNode);
+  });
+  document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('.num')) { mejorarNumeros(e.target.closest('.num').parentNode); } });
+  // ── Desplegables con la estética del programa ──
+  // El <select> de siempre queda escondido y sigue siendo el que manda: el botón enseña lo elegido y la lista sale encima de
+  // todo (no la corta ninguna tarjeta). Ej.: «Impresora de Windows» → Zebra ZD421, con «Etiquetas 10 × 15 · USB» debajo
+  var lista = document.createElement('div'), despAbierto = null, despCerrado = {s: null, t: 0};
+  lista.className = 'desp-lista';
+  lista.setAttribute('popover', '');
+  lista.setAttribute('role', 'listbox');
+  document.body.appendChild(lista);
+  function mejorarSelects(raiz) {
+    $$('select', raiz).forEach(function (s) {
+      if (!s.parentNode.classList.contains('desp-w')) {
+        var w = document.createElement('span'), b = document.createElement('button');
+        w.className = 'desp-w';
+        s.parentNode.insertBefore(w, s);
+        w.appendChild(s);
+        b.type = 'button';
+        b.className = 'desp' + ['peq', 'corta', 'mini'].filter(function (c) { return s.classList.contains(c); }).map(function (c) { return ' ' + c; }).join('');
+        b.setAttribute('aria-haspopup', 'listbox');
+        b.setAttribute('aria-expanded', 'false');
+        if (s.getAttribute('aria-label')) { b.setAttribute('aria-label', s.getAttribute('aria-label')); }
+        s.tabIndex = -1;
+        w.appendChild(b);
+      }
+      var o = s.options[s.selectedIndex];
+      s.parentNode.querySelector('.desp').innerHTML = '<span class="desp-txt">' + esc(o ? o.text : '') + '</span><i class="bi bi-chevron-down"></i>';
+    });
+  }
+  function abrirDesp(b) {
+    var s = b.parentNode.querySelector('select'), r = b.getBoundingClientRect(), host = b.closest('dialog') || document.body;
+    if (lista.parentNode !== host) { host.appendChild(lista); }   // dentro de la ventana de «Añadir impresora», para poder pulsarla
+    lista.innerHTML = Array.prototype.map.call(s.options, function (o, i) {
+      var sub = o.getAttribute('data-sub');
+      return '<button class="desp-op" type="button" role="option" data-i="' + i + '" aria-selected="' + (i === s.selectedIndex) + '"><span>' + esc(o.text)
+        + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><i class="bi bi-check-lg"></i></button>';
+    }).join('');
+    despAbierto = s;
+    lista.style.minWidth = r.width + 'px';
+    lista.style.left = r.left + 'px';
+    lista.style.top = (r.bottom + 6) + 'px';
+    lista.classList.remove('arriba');
+    lista.showPopover();
+    var alto = lista.offsetHeight, ancho = lista.offsetWidth;
+    if (r.bottom + 6 + alto > innerHeight - 8 && r.top - 6 - alto > 8) { lista.style.top = (r.top - 6 - alto) + 'px'; lista.classList.add('arriba'); }   // no cabe debajo: hacia arriba
+    if (r.left + ancho > innerWidth - 8) { lista.style.left = Math.max(8, r.right - ancho) + 'px'; }
+    b.setAttribute('aria-expanded', 'true');
+    var elegida = lista.querySelector('[aria-selected="true"]') || lista.querySelector('.desp-op');
+    if (elegida) { elegida.focus({preventScroll: true}); elegida.scrollIntoView({block: 'nearest'}); }
+  }
+  lista.addEventListener('toggle', function (e) {
+    if (e.newState !== 'closed' || !despAbierto) { return; }
+    var b = despAbierto.parentNode.querySelector('.desp');
+    despCerrado = {s: despAbierto, t: Date.now()};
+    despAbierto = null;
+    if (b) { b.setAttribute('aria-expanded', 'false'); if (document.activeElement === document.body) { b.focus({preventScroll: true}); } }
+  });
+  lista.addEventListener('click', function (e) {
+    var o = e.target.closest('.desp-op');
+    if (!o || !despAbierto) { return; }
+    var s = despAbierto, i = +o.getAttribute('data-i'), cambia = s.selectedIndex !== i;
+    s.selectedIndex = i;
+    lista.hidePopover();
+    mejorarSelects(s.parentNode);
+    if (cambia) { s.dispatchEvent(new Event('change', {bubbles: true})); }
+  });
+  lista.addEventListener('keydown', function (e) {
+    var ops = $$('.desp-op', lista), i = ops.indexOf(document.activeElement), n = -1;
+    if (e.key === 'ArrowDown') { n = Math.min(ops.length - 1, i + 1); } else if (e.key === 'ArrowUp') { n = Math.max(0, i - 1); }
+    else if (e.key === 'Home') { n = 0; } else if (e.key === 'End') { n = ops.length - 1; } else if (e.key === 'Tab') { lista.hidePopover(); return; }
+    if (n >= 0) { e.preventDefault(); ops[n].focus(); ops[n].scrollIntoView({block: 'nearest'}); }
+  });
+  document.addEventListener('keydown', function (e) {
+    var b = e.target.closest && e.target.closest('.desp');
+    if (b && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); abrirDesp(b); }
+  });
+  // Al mover la página o la ventana, la lista se cierra (si no, se quedaría flotando lejos de su botón)
+  addEventListener('scroll', function (e) { if (despAbierto && !lista.contains(e.target)) { lista.hidePopover(); } }, true);
+  addEventListener('resize', function () { if (despAbierto) { lista.hidePopover(); } });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button, a');
+    if (!b || !C) { return; }
+    var v;
+    if (b.classList.contains('desp')) {
+      var sd = b.parentNode.querySelector('select');
+      if (despAbierto === sd) { lista.hidePopover(); } else if (!(despCerrado.s === sd && Date.now() - despCerrado.t < 300)) { abrirDesp(b); }
+      return;
+    }
+    if ((v = b.getAttribute('data-cap'))) {
+      if (v === 'min') { ventana.minimize(); } else if (v === 'max') { ventana.toggleMaximize(); } else { ventana.close(); }
+      return;
+    }
+    if ((v = b.getAttribute('data-sec')) || (v = b.getAttribute('data-ir'))) { irA(v); return; }
+    if ((v = b.getAttribute('data-pon-modo'))) { C.modo = v; guardar(); pintar(); return; }
+    if ((v = b.getAttribute('data-tema-app'))) { C.tema = v; guardar(); pintar(); return; }
+    if ((v = b.getAttribute('data-aj'))) {
+      C[v] = !C[v];
+      if (v === 'arranque' && !C.arranque) { C.minimizado = false; }
+      guardar().then(function (ok) { if (!ok) { C[v] = !C[v]; pintar(); } });
+      pintar();
+      return;
+    }
+    if ((v = b.getAttribute('data-filtro'))) { filtro = v; pintarHist(); return; }
+    if ((v = b.getAttribute('data-a-doc'))) { var k = aDocs.indexOf(v); if (k >= 0) { aDocs.splice(k, 1); } else { aDocs.push(v); } pintarADocs(); return; }
+    if (b.hasAttribute('data-renombrar')) { renombrar(+b.getAttribute('data-renombrar')); return; }
+    if (b.hasAttribute('data-quitar')) {
+      var i = +b.getAttribute('data-quitar'), q = C.impresoras.splice(i, 1)[0];
+      C.impresoras[0].docs = C.impresoras[0].docs.concat(q.docs.filter(function (d) { return C.impresoras[0].docs.indexOf(d) < 0; }));
+      guardar(); pintar();
+      aviso('Quitada: ' + nombreImp(q) + (q.docs.length ? '. Lo suyo sale ahora por ' + nombreImp(C.impresoras[0]) : ''), 'bi-trash3');
+      return;
+    }
+    if (b.hasAttribute('data-anadir')) { abrirAnadir(); return; }
+    if (b.hasAttribute('data-prueba')) {
+      var pi = +b.getAttribute('data-prueba'), pr = C.impresoras[pi];
+      aviso('Imprimiendo una prueba por ' + nombreImp(pr) + '…', 'bi-printer');
+      invoke('imprimir_prueba', {indice: pi}).then(function () { aviso('Prueba enviada a ' + nombreImp(pr), 'bi-printer'); }, function (e) { aviso(String(e), 'bi-x-circle-fill'); });
+      return;
+    }
+    if (b.hasAttribute('data-buscar')) {
+      aviso('Buscando impresoras…', 'bi-search');
+      buscarImpresoras(true).then(function (l) { if (l) { aviso(l.filter(function (w) { return !w.virtual_; }).length + ' impresoras en este PC (sin contar las de PDF)', 'bi-search'); } });
+      return;
+    }
+    if ((v = b.getAttribute('data-ver'))) { abrirVer(+v); return; }
+    if (b.hasAttribute('data-buscar-act')) {
+      actBuscando = true; actError = ''; pintarAcerca();
+      invoke('buscar_actualizacion').then(function (v) { NUEVA = /^\d+\.\d+/.test(v || '') ? v : null; actMirado = new Date().toTimeString().slice(0, 5); }, function (e) { actError = String(e); })
+        .then(function () { actBuscando = false; pintarAcerca(); });
+      return;
+    }
+    if (b.hasAttribute('data-reiniciar')) {
+      aviso('Bajando la versión ' + NUEVA + ': se cierra, se actualiza y vuelve a abrirse sola.', 'bi-arrow-repeat');
+      invoke('instalar_actualizacion').then(null, function (e) { aviso(String(e), 'bi-x-circle-fill'); });
+      return;
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, v;
+    if (!C) { return; }
+    if (t.id === 'casilla-multi') {
+      C.varias = t.checked;
+      // Con varias, la primera se queda con todo lo que ya llega; luego se reparte en «Qué sale por dónde»
+      if (C.varias && !C.impresoras.some(function (p) { return p.docs.length; })) { C.impresoras[0].docs = usados().slice(); }
+      guardar(); pintar();
+      aviso(C.varias ? 'Ya puedes añadir impresoras y ponerles nombre (en Impresoras)' : 'Una sola impresora: ' + nombreImp(C.impresoras[0]) + ' lo imprime todo', 'bi-printer');
+      return;
+    }
+    if (t.id === 'dias') { C.historial_dias = +t.value; guardar(); pintarHist(); return; }
+    if ((v = t.getAttribute('data-ruta'))) { ponerDoc(v, +t.value); return; }
+    if ((v = t.getAttribute('data-win'))) {
+      if (!t.value) { return; }
+      C.impresoras[+v].windows = t.value;
+      guardar(); pintar();
+      aviso('Ahora por ' + t.value, 'bi-printer');
+      return;
+    }
+    if ((v = t.getAttribute('data-opt'))) {
+      var o = C.impresoras[+v].opciones, campo = t.getAttribute('data-campo');
+      o[campo] = campo === 'copias' ? Math.max(1, Math.min(9, +t.value || 1)) : t.value;
+      guardar();
+    }
+  });
+  $('#h-buscar').addEventListener('input', pintarHist);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (C && C.tema === 'windows') { pintar(); } });
+
+  // ── Lo que avisa Rust: un trabajo nuevo, un tipo que llega por primera vez o que no puede escuchar a Shipping ──
+  listen('trabajo', function (ev) { H.unshift(ev.payload); pintar(); });
+  listen('config', function (ev) { C = ev.payload; pintar(); });
+  listen('actualizacion', function (ev) { NUEVA = /^\d+\.\d+/.test(ev.payload || '') ? ev.payload : null; pintar(); });
+  listen('servidor', function (ev) { var a = $('#aviso-fijo'); a.querySelector('span').textContent = ev.payload + '. Shipping no podrá mandarle nada hasta que se arregle.'; a.hidden = false; });
+
+  if (document.fonts && document.fonts.load) { document.fonts.load('600 15px Poppins'); }
+  invoke('leer_estado').then(function (r) {
+    C = r.config; H = r.historial || []; PUERTO = r.puerto; VERSION = r.version; NUEVA = r.nueva || null;
+    if (!C.impresoras || !C.impresoras.length) { C.impresoras = [nuevaImpresora()]; }
+    if (!r.sumatra) { var a = $('#aviso-fijo'); a.querySelector('span').textContent = 'Falta el motor de impresión (SumatraPDF): reinstala Impresión Z-B.'; a.hidden = false; }
+    pintar();
+    return buscarImpresoras(false);
+  }, function (e) { aviso(String(e), 'bi-x-circle-fill'); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Lo que se genera al compilar: se rehace con «cargo tauri build» (en src-tauri)
+src-tauri/target/
+src-tauri/gen/
+
+# Instaladores y registros de compilación: los instaladores van en las versiones (releases) de GitHub, no en el código
+*-setup.exe
+build-*.log
+
+# El instalador propio (instalador\): lo que genera su compilación, el instalador estándar que lleva dentro (lo copia
+# construir.bat) y lo que deja construir.bat (salida\Instalar Impresión Z-B.exe)
+instalador/src-tauri/target/
+instalador/src-tauri/gen/
+instalador/src-tauri/incrustado/
+salida/

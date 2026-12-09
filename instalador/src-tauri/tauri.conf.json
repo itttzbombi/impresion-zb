@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Instalar Impresión Z-B",
+  "identifier": "com.zbombilla.impresionzb.instalador",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "../../src-tauri/icons/icon.ico"
+    ],
+    "publisher": "Z-Bombilla",
+    "copyright": "Z-Bombilla"
+  }
+}
