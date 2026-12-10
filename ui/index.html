@@ -310,6 +310,9 @@ a { color: inherit; text-underline-offset: 3px; }
 .act-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ok-f); color: var(--ok); font-size: 20px; }
 .act.lista .act-ic { background: var(--naranja-f); color: var(--naranja-txt); }
 .act.buscando .act-ic { background: var(--lienzo); color: var(--tinta-2); }
+/* Versión nueva: el mismo aviso de Ajustes, arriba en Inicio, para que se vea al abrir la ventana */
+.inicio-nueva { margin-bottom: 16px; border-color: transparent; background: var(--naranja-f); }
+.inicio-nueva .act-ic { background: #fff; }
 .act > div > b { display: block; font: 600 15px/1.3 var(--titulos); }
 .act > div > span { display: block; margin-top: 2px; color: var(--tinta-3); font-size: 13px; }
 .novedades { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--linea); border-radius: 14px; }
@@ -414,6 +417,11 @@ body { display: block; overflow: hidden; }
 
   <div class="principal">
     <section class="sec" data-pag="inicio" aria-label="Inicio">
+      <div class="act lista inicio-nueva" id="inicio-nueva" role="status" hidden>
+        <span class="act-ic"><i class="bi bi-download"></i></span>
+        <div><b id="inicio-nueva-tit"></b><span>Se cierra, se actualiza y vuelve a abrirse sola. Nunca a mitad de una impresión.</span></div>
+        <button class="btn prim" type="button" data-reiniciar><i class="bi bi-arrow-repeat"></i>Reiniciar y actualizar</button>
+      </div>
       <div class="hero" id="hero">
         <div class="hero-izq">
           <span class="logo-ic" data-logo></span>
@@ -701,9 +709,11 @@ body { display: block; overflow: hidden; }
       : mal ? (como(malas[0])[2] === 'Sin conexión' ? 'Mira que esté encendida y con el cable puesto.' : 'Windows ya no la tiene: elige otra en Impresoras.')
       : varias ? C.impresoras.map(function (x) { return '<span class="nw">' + esc(nombreImp(x)) + '</span>'; }).join(' · ')
       : 'Impresora de Windows' + (win(p.windows) && win(p.windows).predeterminada ? ' · la de siempre' : '');
-    $('#hero-prueba').hidden = sinElegir;
+    // Sin conexión, una prueba no saldría: solo «Volver a mirar», y como botón principal. Ej.: Zebra apagada → «Volver a mirar»
+    $('#hero-prueba').hidden = sinElegir || mal;
     $('#hero-elegir').hidden = !sinElegir;
     $('#hero-buscar').hidden = !mal;
+    $('#hero-buscar').classList.toggle('prim', mal);
     var hoy = H.filter(function (t) { return diaDe(t.ms) === 'Hoy'; });
     var cuenta = function (f, uno, varios) { var n = hoy.filter(f).length; return n + ' ' + (n === 1 ? uno : varios); };
     $('#hoy').textContent = !hoy.length ? '' : 'Hoy: ' + cuenta(function (t) { return t.tipo === 'etiqueta' && t.ok && t.origen !== 'Prueba'; }, 'etiqueta', 'etiquetas')
@@ -748,7 +758,7 @@ body { display: block; overflow: hidden; }
       + '<div class="impr-cuerpo"><span class="et">Impresora de Windows</span><select class="ent" data-win="0" aria-label="Impresora de Windows">' + opcionesWin(p.windows) + '</select>'
       + (usados().length > 1 ? '<span class="et">Imprime aquí</span><p class="todo">Todo: ' + esc(enFrase(usados().map(function (d) { return DOCS[d][0].toLowerCase(); }))) + '.</p>' : '') + '</div>'
       + '<div data-solo="avanzado"><h3 class="opts-tit">Opciones de impresión <small>Lo del diálogo de imprimir de Chrome, puesto una vez.</small></h3>' + opciones(0) + '</div>'
-      + '<div class="impr-pie"><button class="btn" type="button" data-prueba="0"' + (p.windows ? '' : ' disabled') + '><i class="bi bi-printer"></i>Imprimir prueba</button>'
+      + '<div class="impr-pie"><button class="btn" type="button" data-prueba="0"' + (p.windows && !fuera(p) ? '' : ' disabled') + '><i class="bi bi-printer"></i>Imprimir prueba</button>'
       + '<button class="btn fantasma" type="button" data-buscar><i class="bi bi-arrow-clockwise"></i>Buscar impresoras</button></div></article>';
   }
   function filaRuta(doc) {
@@ -765,7 +775,7 @@ body { display: block; overflow: hidden; }
       + '<span>' + (docs.length ? esc(enFrase(docs)) : '<em class="nada">No imprime nada todavía</em>') + '</span></div>'
       + '<select class="ent peq" data-win="' + i + '" aria-label="Impresora de Windows">' + opcionesWin(p.windows) + '</select>'
       + estadoChip(p)
-      + '<button class="btn" type="button" data-prueba="' + i + '"' + (p.windows ? '' : ' disabled') + '><i class="bi bi-printer"></i>Prueba</button>'
+      + '<button class="btn" type="button" data-prueba="' + i + '"' + (p.windows && !fuera(p) ? '' : ' disabled') + '><i class="bi bi-printer"></i>Prueba</button>'
       + (C.impresoras.length > 1 ? '<button class="icono" type="button" data-quitar="' + i + '" title="Quitar" aria-label="Quitar"><i class="bi bi-trash3"></i></button>' : '<span></span>')
       + '</div><div class="imp-opts" data-solo="avanzado">' + opciones(i) + '</div></div>';
   }
@@ -808,6 +818,8 @@ body { display: block; overflow: hidden; }
     $('#act-btn').innerHTML = actBuscando ? '' : NUEVA ? '<button class="btn prim" type="button" data-reiniciar><i class="bi bi-arrow-repeat"></i>Reiniciar y actualizar</button>'
       : '<button class="btn" type="button" data-buscar-act><i class="bi bi-arrow-clockwise"></i>Buscar actualizaciones</button>';
     $('#lado-nueva').hidden = !NUEVA;
+    $('#inicio-nueva').hidden = !NUEVA;
+    $('#inicio-nueva-tit').textContent = NUEVA ? 'Versión ' + NUEVA + ' lista para instalar' : '';
     $('#lado-nueva-ver').textContent = NUEVA ? 'Versión ' + NUEVA + ' lista' : '';
   }
   function pintar() {
@@ -850,6 +862,8 @@ body { display: block; overflow: hidden; }
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { fin(true); } else if (e.key === 'Escape') { fin(false); } });
     inp.addEventListener('blur', function () { fin(true); });
   }
+  // Una impresora que Windows da por sin conexión (apagada o sin cable): su prueba no saldría
+  function fuera(p) { var w = win(p.windows); return !!(w && w.desconectada); }
   function buscarImpresoras(otraVez) {
     return invoke('impresoras', {otraVez: !!otraVez}).then(function (l) { WIN = l || []; pintar(); return WIN; }, function (e) { aviso(String(e), 'bi-x-circle-fill'); });
   }
@@ -1142,17 +1156,36 @@ body { display: block; overflow: hidden; }
   // Con la ventana a la vista, cada 5 s se le pregunta a Windows cómo están las impresoras: si la Zebra se apaga, pasa de
   // «Lista para imprimir» a «Sin conexión» sin cerrar la ventana. Solo se repinta si algo ha cambiado (repintar cierra un
   // desplegable abierto o el nombre a medio escribir). Escondida junto al reloj, no se pregunta nada
+  // Con la ventana escondida junto al reloj el navegador de dentro no siempre lo nota: se le pregunta al programa
   var mirando = false;
   function mirarImpresoras() {
-    if (mirando || document.hidden || !C) { return; }
+    if (mirando || !C) { return; }
     mirando = true;
-    invoke('impresoras', {otraVez: true}).then(function (l) {
-      l = l || [];
-      if (JSON.stringify(l) !== JSON.stringify(WIN)) { WIN = l; pintar(); }
-    }, function () { /* sin respuesta: se mira en la siguiente */ }).then(function () { mirando = false; });
+    invoke('ventana_visible').then(function (v) {
+      if (!v) { return; }
+      return invoke('impresoras', {otraVez: true}).then(function (l) {
+        l = l || [];
+        if (JSON.stringify(l) !== JSON.stringify(WIN)) { WIN = l; pintar(); }
+      });
+    }).then(null, function () { /* sin respuesta: se mira en la siguiente */ }).then(function () { mirando = false; });
   }
   setInterval(mirarImpresoras, 5000);
-  document.addEventListener('visibilitychange', mirarImpresoras);
+
+  // Al abrir la ventana (desde el icono del reloj o abriéndolo otra vez): impresoras al momento y, si hace más de 10 min
+  // que no se mira, si hay versión nueva. Ej.: se publica la 1.0.2 → al abrir la ventana sale arriba «Versión 1.0.2 lista»
+  var ultimaVersion = Date.now();
+  function alAbrir() {
+    mirarImpresoras();
+    if (actBuscando || Date.now() - ultimaVersion < 10 * 60 * 1000) { return; }
+    ultimaVersion = Date.now();
+    invoke('buscar_actualizacion').then(function (v) {
+      NUEVA = /^\d+\.\d+/.test(v || '') ? v : null;
+      actMirado = new Date().toTimeString().slice(0, 5);
+      pintar();
+    }, function () { /* sin conexión: se mirará en la siguiente */ });
+  }
+  listen('abierta', alAbrir);
+  window.addEventListener('focus', alAbrir);
 })();
 </script>
 </body>

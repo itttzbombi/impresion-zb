@@ -863,6 +863,14 @@ fn mostrar(app: &AppHandle) {
         let _ = w.unminimize();
         let _ = w.set_focus();
     }
+    // La ventana mira al momento las impresoras y, si hace rato, si hay versión nueva
+    let _ = app.emit("abierta", ());
+}
+
+/// Si la ventana está a la vista: escondida junto al reloj, no se le pregunta a Windows por las impresoras cada 5 s
+#[tauri::command]
+fn ventana_visible(app: AppHandle) -> bool {
+    app.get_webview_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false)
 }
 
 fn main() {
@@ -908,7 +916,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(compartido)
-        .invoke_handler(tauri::generate_handler![leer_estado, impresoras, guardar_config, imprimir_prueba, leer_pdf, reimprimir, buscar_actualizacion, instalar_actualizacion, abrir_ajustes_shipping])
+        .invoke_handler(tauri::generate_handler![leer_estado, impresoras, guardar_config, imprimir_prueba, leer_pdf, reimprimir, buscar_actualizacion, instalar_actualizacion, abrir_ajustes_shipping, ventana_visible])
         .setup(move |app| {
             let h = app.handle().clone();
             std::thread::spawn(move || servidor(h, para_servidor));
