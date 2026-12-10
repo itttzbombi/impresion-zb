@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Impresión Z-B",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "identifier": "com.zbombilla.impresionzb",
   "build": {
     "frontendDist": "../ui"
@@ -46,7 +46,8 @@
       }
     },
     "resources": [
-      "recursos/SumatraPDF.exe"
+      "recursos/SumatraPDF.exe",
+      "recursos/SumatraPDF-LICENCIA.txt"
     ],
     "publisher": "Z-Bombilla",
     "shortDescription": "Imprime las etiquetas de Shipping Z-B al momento, sin el diálogo de Chrome",

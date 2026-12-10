@@ -62,7 +62,7 @@ Funciona con Windows 10 y 11 (64 bits). No hace falta internet para imprimir, so
 
 Impresión Z-B es un programa de **Z-Bombilla**. Incluye:
 
-- **[SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** (`src-tauri/recursos/SumatraPDF.exe`), que lleva cada PDF a la impresora. Su licencia es la **GPLv3** y su código está en su repositorio.
+- **[SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** (`src-tauri/recursos/SumatraPDF.exe`), que lleva cada PDF a la impresora. Su licencia es la **GPLv3**: el texto completo va junto al programa ([`src-tauri/recursos/SumatraPDF-LICENCIA.txt`](src-tauri/recursos/SumatraPDF-LICENCIA.txt)) y su código está en su repositorio.
 - Las letras **Poppins**, **Roboto** y **Barlow Condensed** (licencia OFL; el texto va junto a cada una).
 - Los iconos **Bootstrap Icons** (licencia MIT).
 
@@ -126,6 +126,6 @@ Works on Windows 10 and 11 (64-bit). Printing needs no internet; only updates do
 
 Impresión Z-B is an app by **Z-Bombilla**. It includes:
 
-- **[SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** (`src-tauri/recursos/SumatraPDF.exe`), which takes each PDF to the printer. It is licensed under the **GPLv3** and its source code is in its repository.
+- **[SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** (`src-tauri/recursos/SumatraPDF.exe`), which takes each PDF to the printer. It is licensed under the **GPLv3**: the full text ships with the app ([`src-tauri/recursos/SumatraPDF-LICENCIA.txt`](src-tauri/recursos/SumatraPDF-LICENCIA.txt)) and its source code is in its repository.
 - The **Poppins**, **Roboto** and **Barlow Condensed** fonts (OFL licence; the text sits next to each one).
 - **Bootstrap Icons** (MIT licence).
