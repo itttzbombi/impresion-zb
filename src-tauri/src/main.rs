@@ -342,6 +342,70 @@ fn impresoras_de(e: &Estado, otra_vez: bool) -> Vec<ImpresoraWindows> {
     l
 }
 
+// ── Escuchar a Windows: un aparato que se enciende o se apaga ──
+// Cuando se enciende o se apaga la Zebra (o se enchufa o se quita su cable), Windows avisa a todas las ventanas con
+// WM_DEVICECHANGE. Una ventana invisible, solo para eso, lo recoge y se vuelven a mirar las impresoras: la ventana del
+// programa pasa de «Sin conexión» a «Lista para imprimir» al momento, sin preguntar cada rato. Ej.: Pompi enciende la
+// Zebra → en un par de segundos, «Lista para imprimir»
+const WM_DEVICECHANGE: u32 = 0x0219;
+const DBT_DEVNODES_CHANGED: usize = 0x0007;
+static AVISO_APARATO: std::sync::OnceLock<Mutex<std::sync::mpsc::Sender<()>>> = std::sync::OnceLock::new();
+
+fn escuchar_aparatos(app: AppHandle, estado: Arc<Estado>) {
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    if AVISO_APARATO.set(Mutex::new(tx)).is_err() {
+        return;
+    }
+    std::thread::spawn(|| unsafe { ventana_invisible() });
+    std::thread::spawn(move || {
+        while rx.recv().is_ok() {
+            // Windows avisa varias veces seguidas y tarda un poco en marcarla «sin conexión»: se mira a los 1,5 s y a los 5 s
+            for espera in [1500u64, 3500] {
+                std::thread::sleep(std::time::Duration::from_millis(espera));
+                while rx.try_recv().is_ok() {}
+                let l = impresoras_de(&estado, true);
+                let _ = app.emit("impresoras", &l);
+            }
+        }
+    });
+}
+
+unsafe extern "system" fn al_mensaje(
+    h: windows_sys::Win32::Foundation::HWND,
+    m: u32,
+    w: windows_sys::Win32::Foundation::WPARAM,
+    l: windows_sys::Win32::Foundation::LPARAM,
+) -> windows_sys::Win32::Foundation::LRESULT {
+    if m == WM_DEVICECHANGE && w == DBT_DEVNODES_CHANGED {
+        if let Some(tx) = AVISO_APARATO.get() {
+            let _ = coger(tx).send(());
+        }
+    }
+    windows_sys::Win32::UI::WindowsAndMessaging::DefWindowProcW(h, m, w, l)
+}
+
+/// Una ventana de Windows que nunca se enseña: solo recibe los avisos de aparatos. Tiene que ser de primer nivel (no
+/// «solo mensajes»), porque el aviso de aparatos va a todas las ventanas de primer nivel
+unsafe fn ventana_invisible() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    let clase: Vec<u16> = "ImpresionZBAparatos\0".encode_utf16().collect();
+    let inst = windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null());
+    let mut wc: WNDCLASSW = std::mem::zeroed();
+    wc.lpfnWndProc = Some(al_mensaje);
+    wc.hInstance = inst;
+    wc.lpszClassName = clase.as_ptr();
+    RegisterClassW(&wc);
+    let h = CreateWindowExW(0, clase.as_ptr(), clase.as_ptr(), 0, 0, 0, 0, 0, std::ptr::null_mut(), std::ptr::null_mut(), inst, std::ptr::null());
+    if h.is_null() {
+        return;
+    }
+    let mut msg: MSG = std::mem::zeroed();
+    while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+}
+
 /// Lo más que se espera a que una impresora acepte un trabajo (apagada o sin papel, SumatraPDF se quedaría esperando)
 const ESPERA_MAX: u64 = 60;
 
@@ -898,6 +962,7 @@ fn main() {
     let escondido = empieza_escondido(&std::env::args().collect::<Vec<_>>(), &coger(&compartido.config));
     let al_encender = std::env::args().any(|a| a == MARCA_ARRANQUE);
     let para_versiones = compartido.clone();
+    let para_aparatos = compartido.clone();
     let con_arranque = coger(&compartido.config).arranque;
     // Al arrancar, en segundo plano: los PDF de otras veces fuera y las impresoras buscadas (la ventana ya las tiene al abrirla).
     // Y el arranque con Windows al día con «Arrancar con Windows»: encendido, con la marca --arranque (las 0.3.0 y
@@ -925,6 +990,7 @@ fn main() {
             let h = app.handle().clone();
             std::thread::spawn(move || servidor(h, para_servidor));
             vigilar_versiones(app.handle().clone(), para_versiones, al_encender);
+            escuchar_aparatos(app.handle().clone(), para_aparatos);
             let abrir = MenuItem::with_id(app, "abrir", "Abrir Impresión Z-B", true, None::<&str>)?;
             let salir = MenuItem::with_id(app, "salir", "Salir de Impresión Z-B", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&abrir, &salir])?;

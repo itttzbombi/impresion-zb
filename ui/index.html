@@ -1156,7 +1156,12 @@ body { display: block; overflow: hidden; }
   // Con la ventana a la vista, cada 5 s se le pregunta a Windows cómo están las impresoras: si la Zebra se apaga, pasa de
   // «Lista para imprimir» a «Sin conexión» sin cerrar la ventana. Solo se repinta si algo ha cambiado (repintar cierra un
   // desplegable abierto o el nombre a medio escribir). Escondida junto al reloj, no se pregunta nada
-  // Con la ventana escondida junto al reloj el navegador de dentro no siempre lo nota: se le pregunta al programa
+  // Encender o apagar la Zebra lo avisa el programa al momento («impresoras», al escuchar a Windows). Esto de cada 30 s
+  // queda para las impresoras de red, que no avisan; con la ventana escondida junto al reloj no se pregunta nada
+  listen('impresoras', function (ev) {
+    var l = ev.payload || [];
+    if (JSON.stringify(l) !== JSON.stringify(WIN)) { WIN = l; pintar(); }
+  });
   var mirando = false;
   function mirarImpresoras() {
     if (mirando || !C) { return; }
@@ -1169,7 +1174,7 @@ body { display: block; overflow: hidden; }
       });
     }).then(null, function () { /* sin respuesta: se mira en la siguiente */ }).then(function () { mirando = false; });
   }
-  setInterval(mirarImpresoras, 5000);
+  setInterval(mirarImpresoras, 30000);
 
   // Al abrir la ventana (desde el icono del reloj o abriéndolo otra vez): impresoras al momento y, si hace más de 10 min
   // que no se mira, si hay versión nueva. Ej.: se publica la 1.0.2 → al abrir la ventana sale arriba «Versión 1.0.2 lista»
