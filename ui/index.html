@@ -1138,6 +1138,21 @@ body { display: block; overflow: hidden; }
     pintar();
     return buscarImpresoras(false);
   }, function (e) { aviso(String(e), 'bi-x-circle-fill'); });
+
+  // Con la ventana a la vista, cada 5 s se le pregunta a Windows cómo están las impresoras: si la Zebra se apaga, pasa de
+  // «Lista para imprimir» a «Sin conexión» sin cerrar la ventana. Solo se repinta si algo ha cambiado (repintar cierra un
+  // desplegable abierto o el nombre a medio escribir). Escondida junto al reloj, no se pregunta nada
+  var mirando = false;
+  function mirarImpresoras() {
+    if (mirando || document.hidden || !C) { return; }
+    mirando = true;
+    invoke('impresoras', {otraVez: true}).then(function (l) {
+      l = l || [];
+      if (JSON.stringify(l) !== JSON.stringify(WIN)) { WIN = l; pintar(); }
+    }, function () { /* sin respuesta: se mira en la siguiente */ }).then(function () { mirando = false; });
+  }
+  setInterval(mirarImpresoras, 5000);
+  document.addEventListener('visibilitychange', mirarImpresoras);
 })();
 </script>
 </body>

@@ -411,7 +411,8 @@ fn imprimir_pdf(pdf: &[u8], impresora: &str, ajustes: &str) -> Result<String, St
             .spawn()
             .map_err(|e| e.to_string())
             .and_then(|hijo| esperar(hijo, std::time::Duration::from_secs(ESPERA_MAX)))
-            .and_then(|ok| if ok { Ok("SumatraPDF".to_string()) } else { Err("SumatraPDF no ha podido imprimir".into()) });
+            .and_then(|ok| if ok { Ok("SumatraPDF".to_string()) } else { Err("SumatraPDF no ha podido imprimir".into()) })
+            .and_then(|con| vigilar_cola(impresora, &f).map(|_| con));
         // SumatraPDF ya ha mandado el trabajo a Windows: el fichero ya no hace falta
         let _ = std::fs::remove_file(&f);
         return r;
@@ -429,6 +430,42 @@ fn imprimir_pdf(pdf: &[u8], impresora: &str, ajustes: &str) -> Result<String, St
         let _ = std::fs::remove_file(borrar);
     });
     res
+}
+
+/// Lo más que se mira la cola de Windows tras mandar un trabajo. Una impresora encendida lo saca en uno o dos segundos;
+/// una de folios con varias hojas puede tardar más, y seguir en la cola imprimiendo no es un fallo
+const VIGILAR_COLA: u32 = 8;
+
+/// Que SumatraPDF se lo pase a Windows no quiere decir que salga: con la impresora apagada el trabajo se queda en la
+/// cola («Normal») y la impresora sale «sin conexión». Se mira la cola unos segundos: si el trabajo se va, ha salido; si
+/// la impresora está sin conexión o el trabajo en error, se quita de la cola (para que no salga solo al encenderla, si
+/// mientras tanto se imprimió con el diálogo) y se dice por qué. Ej.: Zebra apagada → «La impresora está apagada…»
+fn vigilar_cola(impresora: &str, f: &std::path::Path) -> Result<(), String> {
+    let doc = f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let script = format!(
+        "$n='{}'; $d='*{}'; $fin=(Get-Date).AddSeconds({}); while ($true) {{ \
+         $j = Get-PrintJob -PrinterName $n -ErrorAction SilentlyContinue | Where-Object {{ $_.DocumentName -like $d }}; \
+         if (-not $j) {{ 'ok'; break }}; \
+         $p = Get-CimInstance Win32_Printer | Where-Object Name -eq $n; \
+         $fuera = $p.WorkOffline -or $p.PrinterStatus -eq 7; \
+         $mal = [string]$j.JobStatus -match 'Error|Offline|PaperOut|Blocked|UserIntervention'; \
+         if ($fuera -or $mal) {{ $j | Remove-PrintJob -ErrorAction SilentlyContinue; if ($fuera) {{ 'apagada' }} else {{ 'error' }}; break }}; \
+         if ((Get-Date) -gt $fin) {{ 'ok'; break }}; Start-Sleep -Milliseconds 400 }}",
+        impresora.replace('\'', "''"),
+        doc.replace('\'', "''"),
+        VIGILAR_COLA
+    );
+    // Si no se puede mirar la cola (PowerShell no responde), como antes: se da por mandado
+    veredicto_cola(&powershell(&script).unwrap_or_else(|_| "ok".into()))
+}
+
+/// Lo que ha dicho la cola, en palabras. Ej.: «apagada» → Err(«La impresora está apagada o desconectada…»)
+fn veredicto_cola(salida: &str) -> Result<(), String> {
+    match salida.trim() {
+        "apagada" => Err("La impresora está apagada o desconectada: enciéndela y vuelve a imprimir".into()),
+        "error" => Err("La impresora tiene un error (sin papel, tapa abierta…): revísala y vuelve a imprimir".into()),
+        _ => Ok(()),
+    }
 }
 
 fn apuntar(app: &AppHandle, estado: &Estado, t: Trabajo) {
@@ -861,6 +898,14 @@ fn main() {
         impresoras_de(&para_buscar, true);
     });
     tauri::Builder::default()
+        // Una sola copia: si se abre otra (el atajo, el menú Inicio), esa se cierra y se enseña la ventana de la que ya
+        // estaba; solo una puede escuchar a Shipping (el 09/12 hubo dos y solo una recibía). La que lanza Windows al
+        // encender el PC (--arranque) no la enseña. Tiene que ser el primer complemento
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|a| a == MARCA_ARRANQUE) {
+                mostrar(app);
+            }
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(compartido)
         .invoke_handler(tauri::generate_handler![leer_estado, impresoras, guardar_config, imprimir_prueba, leer_pdf, reimprimir, buscar_actualizacion, instalar_actualizacion, abrir_ajustes_shipping])
@@ -906,6 +951,14 @@ fn main() {
 mod pruebas {
     use super::*;
     use crate::prueba::*;
+    #[test]
+    fn la_cola_dice_si_ha_salido() {
+        // Lo que contesta el script de vigilar_cola: se fue de la cola (o se dejó de mirar) → bien; apagada o en error → el motivo
+        assert!(veredicto_cola("ok\r\n").is_ok());
+        assert!(veredicto_cola("").is_ok());
+        assert!(veredicto_cola("apagada\r\n").unwrap_err().contains("apagada o desconectada"));
+        assert!(veredicto_cola("error").unwrap_err().contains("sin papel"));
+    }
     #[test]
     fn arranca_minimizado_solo_si_lo_lanza_windows() {
         let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
