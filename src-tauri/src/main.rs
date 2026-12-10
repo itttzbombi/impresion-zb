@@ -695,7 +695,11 @@ fn vigilar_versiones(app: AppHandle, estado: Arc<Estado>, al_encender: bool) {
     std::thread::spawn(move || {
         let mut primera = true;
         loop {
-            std::thread::sleep(std::time::Duration::from_secs(if primera { 20 } else { 6 * 3600 }));
+            // Al encender el PC, 20 s (internet aún no está); abierto a mano, al momento: el aviso de versión nueva sale
+            // arriba en Inicio nada más abrirlo (lo que tarde GitHub en contestar, un segundo). Ej.: Pompi abre Impresión Z-B →
+            // «Versión 1.0.3 lista». Si la ventana aún no escuchaba, lo lee de leer_estado («nueva») al cargar
+            let espera = if !primera { 6 * 3600 } else if al_encender { 20 } else { 0 };
+            std::thread::sleep(std::time::Duration::from_secs(espera));
             let sola = coger(&estado.config).actualizar_solo;
             if let Ok(v) = tauri::async_runtime::block_on(mirar_version(&app)) {
                 *coger(&estado.nueva) = v.clone();

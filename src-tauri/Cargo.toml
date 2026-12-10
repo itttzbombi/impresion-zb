@@ -1,6 +1,6 @@
 [package]
 name = "impresion-zb"
-version = "1.0.2"
+version = "1.0.3"
 description = "Impresión Z-B: imprime las etiquetas de Shipping Z-B al momento, sin el diálogo de Chrome"
 edition = "2021"
 
