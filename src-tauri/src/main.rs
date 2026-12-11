@@ -27,16 +27,23 @@ mod prueba;
 use prueba::pdf_prueba;
 
 const PUERTO: u16 = 17710;
-/// Webs que pueden mandar a imprimir: Shipping, la copia local para pruebas y el boceto abierto como fichero («null»)
-const ORIGENES: [&str; 6] = [
-    "https://shipping.z-bombilla.com",
-    // Shipping desplegado en local desde NetBeans (la página Pedidos de pruebas)
-    "http://shipping.z-bombilla.local:8080",
-    "http://localhost:8080",
-    "http://amazon.z-bombilla.local:8080",
-    "http://localhost",
-    "null",
-];
+/// Webs que pueden mandar a imprimir: Shipping, la copia local para pruebas y el boceto abierto como fichero («null»).
+/// Además, cualquier `http://<algo>.z-bombilla.local:8080` (ver `origen_permitido`)
+const ORIGENES: [&str; 4] = ["https://shipping.z-bombilla.com", "http://localhost:8080", "http://localhost", "null"];
+
+/// ¿Puede esta web mandar a imprimir? Las de ORIGENES y el servidor desplegado en local desde NetBeans, con cualquier
+/// subdominio (shipping, prestashop, tiendas…). Ej.: «http://prestashop.z-bombilla.local:8080» sí;
+/// «http://z-bombilla.local.evil.com:8080» no (no termina en .z-bombilla.local:8080)
+fn origen_permitido(o: &str) -> bool {
+    if ORIGENES.contains(&o) {
+        return true;
+    }
+    match o.strip_prefix("http://").and_then(|r| r.strip_suffix(".z-bombilla.local:8080")) {
+        // Solo letras, números, «-» y «.»: nada de «@», «/» ni «:» que cambien a dónde apunta de verdad
+        Some(sub) => !sub.is_empty() && sub.split('.').all(|e| !e.is_empty() && e.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')),
+        None => false,
+    }
+}
 /// Que PowerShell y SumatraPDF no abran ninguna ventana negra
 const SIN_VENTANA: u32 = 0x0800_0000;
 
@@ -618,7 +625,7 @@ fn servidor(app: AppHandle, estado: Arc<Estado>) {
 fn atender(mut req: tiny_http::Request, app: &AppHandle, estado: &Arc<Estado>) {
     {
         let origen = req.headers().iter().find(|h| h.field.equiv("Origin")).map(|h| h.value.to_string());
-        let permitido = origen.as_deref().map(|o| ORIGENES.contains(&o)).unwrap_or(true);
+        let permitido = origen.as_deref().map(origen_permitido).unwrap_or(true);
         let cab = |r: tiny_http::Response<std::io::Cursor<Vec<u8>>>| {
             let mut r = r
                 .with_header(tiny_http::Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap())
@@ -626,7 +633,7 @@ fn atender(mut req: tiny_http::Request, app: &AppHandle, estado: &Arc<Estado>) {
                 .with_header(tiny_http::Header::from_bytes("Access-Control-Allow-Headers", "Content-Type").unwrap())
                 .with_header(tiny_http::Header::from_bytes("Access-Control-Allow-Private-Network", "true").unwrap());
             if let Some(o) = &origen {
-                if ORIGENES.contains(&o.as_str()) {
+                if origen_permitido(o) {
                     r = r.with_header(tiny_http::Header::from_bytes("Access-Control-Allow-Origin", o.as_str()).unwrap());
                 }
             }
@@ -1051,9 +1058,31 @@ mod pruebas {
     #[test]
     fn acepta_la_shipping_de_verdad_y_la_local() {
         // 17/11: la página Pedidos desplegada en local no podía imprimir: su dirección no estaba en la lista
-        assert!(ORIGENES.contains(&"https://shipping.z-bombilla.com"));
-        assert!(ORIGENES.contains(&"http://shipping.z-bombilla.local:8080"));
-        assert!(!ORIGENES.contains(&"https://otra-web.com"));
+        assert!(origen_permitido("https://shipping.z-bombilla.com"));
+        assert!(origen_permitido("http://shipping.z-bombilla.local:8080"));
+        assert!(!origen_permitido("https://otra-web.com"));
+    }
+    #[test]
+    fn acepta_cualquier_web_local_de_z_bombilla_y_nada_mas() {
+        // 11/12: Pedidos en prestashop.z-bombilla.local decía que el programa no estaba abierto
+        for o in ["http://prestashop.z-bombilla.local:8080", "http://tiendas.z-bombilla.local:8080", "http://amazon.z-bombilla.local:8080", "http://a.b-c.z-bombilla.local:8080"] {
+            assert!(origen_permitido(o), "{}", o);
+        }
+        for o in [
+            "http://evil.com",
+            "http://z-bombilla.local.evil.com:8080",
+            "https://shipping.z-bombilla.local.evil.com",
+            "http://z-bombilla.local:8080",
+            "http://.z-bombilla.local:8080",
+            "http://a..z-bombilla.local:8080",
+            "http://evil.com@x.z-bombilla.local:8080",
+            "http://evil.com/x.z-bombilla.local:8080",
+            "https://shipping.z-bombilla.local:8080",
+            "http://shipping.z-bombilla.local:8081",
+            "http://shipping.z-bombilla.local",
+        ] {
+            assert!(!origen_permitido(o), "{}", o);
+        }
     }
     #[test]
     fn el_pdf_de_prueba_es_un_pdf_bien_formado() {

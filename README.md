@@ -56,7 +56,7 @@ Funciona con Windows 10 y 11 (64 bits). No hace falta internet para imprimir, so
 - **Pruebas:** `cargo test` dentro de `src-tauri`.
 - **Instalador:** `construir.bat` compila todo y deja `salida\Instalar Impresión Z-B.exe`. Para firmar las actualizaciones necesita la clave privada en `%USERPROFILE%\.tauri\impresion-zb.key`, que **nunca** entra en el repositorio.
 - **Publicar una versión:** sube la versión en `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json`, ejecuta `construir.bat` y crea la versión en GitHub con `Instalar-Impresion-ZB.exe`, `impresion-zb_X.Y.Z_x64-setup.exe`, su `.sig` y un `latest.json` con esa firma. Los nombres van sin tildes ni espacios: si no, GitHub los cambia y las actualizaciones fallan.
-- **Lo que escucha** (`127.0.0.1:17710`): `GET /estado` (por qué impresora sale cada cosa y la versión), `GET /impresoras`, `POST /imprimir` (tipo, nombre, origen y PDF en base64) y `POST /prueba`.
+- **Lo que escucha** (`127.0.0.1:17710`): `GET /estado` (por qué impresora sale cada cosa y la versión), `GET /impresoras`, `POST /imprimir` (tipo, nombre, origen y PDF en base64) y `POST /prueba`. Solo atiende a Shipping (`https://shipping.z-bombilla.com`) y, para pruebas, a las webs desplegadas en local (`http://<algo>.z-bombilla.local:8080`); a cualquier otra web le contesta que no.
 
 ### Licencias
 
@@ -120,7 +120,7 @@ Works on Windows 10 and 11 (64-bit). Printing needs no internet; only updates do
 - **Tests:** `cargo test` inside `src-tauri`.
 - **Installer:** `construir.bat` builds everything and leaves `salida\Instalar Impresión Z-B.exe`. Signing updates needs the private key at `%USERPROFILE%\.tauri\impresion-zb.key`, which **never** goes into the repository.
 - **Releasing:** bump the version in `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, run `construir.bat`, and create the GitHub release with `Instalar-Impresion-ZB.exe`, `impresion-zb_X.Y.Z_x64-setup.exe`, its `.sig` and a `latest.json` holding that signature. File names must have no accents or spaces, or GitHub renames them and updates break.
-- **What it listens to** (`127.0.0.1:17710`): `GET /estado` (which printer each document goes to, and the version), `GET /impresoras`, `POST /imprimir` (type, name, origin and base64 PDF) and `POST /prueba`.
+- **What it listens to** (`127.0.0.1:17710`): `GET /estado` (which printer each document goes to, and the version), `GET /impresoras`, `POST /imprimir` (type, name, origin and base64 PDF) and `POST /prueba`. It only answers Shipping (`https://shipping.z-bombilla.com`) and, for testing, sites deployed locally (`http://<something>.z-bombilla.local:8080`); any other site is refused.
 
 ### Licences
 
